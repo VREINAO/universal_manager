@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div x-data="logsFederatedApp()" class="space-y-6">
+
+    <!-- Barra de Filtros y Búsqueda -->
+    <div class="rounded-2xl bg-slate-900/60 border border-slate-800 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="text-sm font-semibold text-white">Búsqueda Federada en Módulos de Red</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Consulta logs on-premise en tiempo real a través del túnel o red local</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button @click="runQuery()" :disabled="loading" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-semibold shadow-lg shadow-sky-600/30 transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass" :class="{'fa-spin': loading}"></i>
+                    <span>Ejecutar Búsqueda</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Controles de Filtro -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2">
+            <!-- Selector de Sitio -->
+            <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">Sitio Destino</label>
+                <select x-model="selectedSite" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                    <option value="">Todos los Sitios (Federado)</option>
+                    {% for s in sites %}
+                    <option value="{{ s.site_id }}">{{ s.name }} ({{ s.vendor }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Selector de Fabricante -->
+            <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">Fabricante</label>
+                <select x-model="vendorFilter" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                    <option value="all">Todos los Fabricantes</option>
+                    <option value="fortinet">Fortinet (FortiOS)</option>
+                    <option value="watchguard">WatchGuard (Fireware)</option>
+                </select>
+            </div>
+
+            <!-- Rango de Tiempo -->
+            <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">Ventana Temporal</label>
+                <select x-model="timeRange" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                    <option value="15m">Últimos 15 minutos</option>
+                    <option value="1h" selected>Última 1 hora</option>
+                    <option value="6h">Últimas 6 horas</option>
+                    <option value="24h">Últimas 24 horas</option>
+                    <option value="7d">Últimos 7 días</option>
+                </select>
+            </div>
+
+            <!-- Búsqueda de Texto -->
+            <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">Búsqueda Rápida (IP, Acción, Texto)</label>
+                <input type="text" x-model="searchTerm" @keydown.enter="runQuery()" placeholder="ej. 192.168.1.50, accept, deny" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500 font-mono">
+            </div>
+        </div>
+    </div>
+
+    <!-- Resultados de Logs -->
+    <div class="rounded-2xl bg-slate-900/60 border border-slate-800 overflow-hidden shadow-sm">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400">
+            <div>
+                Mostrando <span class="font-bold text-white" x-text="logs.length">0</span> eventos recuperados
+                <span x-show="totalPolled > 0" class="text-slate-500"> (de <span x-text="totalPolled"></span> sitios consultados)</span>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-slate-950/60 text-slate-400 font-semibold border-b border-slate-800 text-[11px] uppercase tracking-wider">
+                    <tr>
+                        <th class="px-5 py-3">Timestamp</th>
+                        <th class="px-5 py-3">Sitio / Origen</th>
+                        <th class="px-5 py-3">Fabricante</th>
+                        <th class="px-5 py-3">Dispositivo</th>
+                        <th class="px-5 py-3">Acción</th>
+                        <th class="px-5 py-3">IP Origen : Puerto</th>
+                        <th class="px-5 py-3">IP Destino : Puerto</th>
+                        <th class="px-5 py-3">Servicio / Mensaje</th>
+                        <th class="px-5 py-3 text-right">Detalle</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 font-normal">
+                    <template x-for="log in logs" :key="log.ts + (log.devname || '') + (log.src_ip || '')">
+                        <tr class="hover:bg-slate-800/30 transition-colors">
+                            <td class="px-5 py-3 font-mono text-[11px] text-slate-400 whitespace-nowrap" x-text="formatDate(log.ts)"></td>
+                            <td class="px-5 py-3 font-medium text-white whitespace-nowrap" x-text="log._site_name || 'Local'"></td>
+                            <td class="px-5 py-3">
+                                <span x-show="log._vendor === 'fortinet'" class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-red-500/10 text-red-400 border border-red-500/20">Fortinet</span>
+                                <span x-show="log._vendor === 'watchguard'" class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">WatchGuard</span>
+                            </td>
+                            <td class="px-5 py-3 font-mono text-[11px] text-slate-300" x-text="log.devname || log.devid || '-'"></td>
+                            <td class="px-5 py-3">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold"
+                                      :class="{
+                                          'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20': ['accept', 'Allow', 'allow'].includes(log.action),
+                                          'bg-red-500/10 text-red-400 border border-red-500/20': ['deny', 'Deny', 'block', 'drop'].includes(log.action),
+                                          'bg-slate-800 text-slate-300': !['accept', 'Allow', 'allow', 'deny', 'Deny', 'block', 'drop'].includes(log.action)
+                                      }"
+                                      x-text="log.action || '-'">
+                                </span>
+                            </td>
+                            <td class="px-5 py-3 font-mono text-[11px] text-slate-200 whitespace-nowrap" x-text="(log.src_ip || '-') + (log.src_port ? ':' + log.src_port : '')"></td>
+                            <td class="px-5 py-3 font-mono text-[11px] text-slate-200 whitespace-nowrap" x-text="(log.dst_ip || '-') + (log.dst_port ? ':' + log.dst_port : '')"></td>
+                            <td class="px-5 py-3 text-slate-400 max-w-xs truncate" x-text="log.service || log.msg || log.raw || '-'"></td>
+                            <td class="px-5 py-3 text-right">
+                                <button @click="selectedLog = log" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-400 font-medium transition-colors">
+                                    Ver Raw
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                    <tr x-show="!loading && logs.length === 0">
+                        <td colspan="9" class="px-6 py-12 text-center text-slate-500 text-xs">
+                            <i class="fa-solid fa-inbox text-3xl mb-3 block text-slate-600"></i>
+                            No se encontraron logs con los criterios seleccionados. Verifica que los sitios estén en línea o prueba ampliando el rango de tiempo.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Detalle del Log -->
+    <div x-show="selectedLog !== null" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div @click.away="selectedLog = null" class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-semibold text-white">Detalle Completo del Evento</h3>
+                <button @click="selectedLog = null" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="overflow-y-auto flex-1 font-mono text-xs text-slate-300 bg-slate-950 p-4 rounded-xl border border-slate-800 whitespace-pre-wrap" x-text="JSON.stringify(selectedLog, null, 2)"></div>
+            <div class="flex justify-end pt-2 border-t border-slate-800">
+                <button @click="selectedLog = null" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function logsFederatedApp() {
+        return {
+            loading: false,
+            selectedSite: '',
+            vendorFilter: 'all',
+            timeRange: '1h',
+            searchTerm: '',
+            logs: [],
+            totalPolled: 0,
+            selectedLog: null,
+            formatDate(ts) {
+                if (!ts) return '-';
+                return ts.replace('T', ' ').substring(0, 19);
+            },
+            async runQuery() {
+                this.loading = true;
+                try {
+                    const payload = {
+                        site_ids: this.selectedSite ? [this.selectedSite] : [],
+                        vendor: this.vendorFilter,
+                        time_range: this.timeRange,
+                        search: this.searchTerm,
+                        limit: 50
+                    };
+                    const resp = await fetch('/api/federated-query', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await resp.json();
+                    this.logs = data.logs || [];
+                    this.totalPolled = data.sites_polled || 0;
+                } catch (e) {
+                    alert('Error al consultar logs federados');
+                } finally {
+                    this.loading = false;
+                }
+            },
+            init() {
+                this.runQuery();
+            }
+        }
+    }
+</script>
+{% endblock %}

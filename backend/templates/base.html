@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} - Universal Manager Network</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            900: '#0c4a6e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [x-cloak] { display: none !important; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Sidebar Lateral -->
+    <aside class="w-64 bg-slate-900/90 border-r border-slate-800 flex flex-col fixed inset-y-0 z-30 backdrop-blur-md">
+        <!-- Logo y Marca -->
+        <div class="h-16 flex items-center px-6 border-b border-slate-800 gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                <i class="fa-solid fa-network-wired text-white text-base"></i>
+            </div>
+            <div>
+                <span class="font-bold tracking-tight text-white text-sm block">Universal Manager</span>
+                <span class="text-[10px] text-sky-400 font-mono tracking-wider uppercase font-semibold">Cloud Control Plane</span>
+            </div>
+        </div>
+
+        <!-- Menú de Navegación -->
+        <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+            <div class="px-2 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Gestión Global</div>
+            
+            <a href="/" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all {% if request.url.path == '/' %}bg-sky-500/10 text-sky-400 border border-sky-500/20 font-semibold{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %}">
+                <i class="fa-solid fa-chart-line w-4 text-center"></i>
+                Dashboard Global
+            </a>
+
+            <a href="/sites" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all {% if request.url.path == '/sites' %}bg-sky-500/10 text-sky-400 border border-sky-500/20 font-semibold{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %}">
+                <i class="fa-solid fa-server w-4 text-center"></i>
+                Inventario de Sitios
+            </a>
+
+            <a href="/logs" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all {% if request.url.path == '/logs' %}bg-sky-500/10 text-sky-400 border border-sky-500/20 font-semibold{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %}">
+                <i class="fa-solid fa-list-check w-4 text-center"></i>
+                Visor Federado de Logs
+            </a>
+
+            <div class="pt-6 px-2 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Aprovisionamiento</div>
+
+            <a href="/tokens" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all {% if request.url.path == '/tokens' %}bg-sky-500/10 text-sky-400 border border-sky-500/20 font-semibold{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %}">
+                <i class="fa-solid fa-key w-4 text-center"></i>
+                Tokens de Enrolamiento
+            </a>
+
+            <div class="pt-6 px-2 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Módulos On-Premise</div>
+
+            <a href="http://localhost:8090" target="_blank" class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
+                <span class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                    Fortinet FortiGate
+                </span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-500"></i>
+            </a>
+
+            <a href="http://localhost:8091" target="_blank" class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition-all">
+                <span class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    WatchGuard Firebox
+                </span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-500"></i>
+            </a>
+        </nav>
+
+        <!-- Footer del Sidebar -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold text-xs">
+                        AD
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-white">admin</div>
+                        <div class="text-[10px] text-emerald-400 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Manager Online
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 ml-64 flex flex-col min-h-screen">
+        <!-- Barra Superior -->
+        <header class="h-16 bg-slate-900/60 border-b border-slate-800 flex items-center justify-between px-8 backdrop-blur-md sticky top-0 z-20">
+            <div class="flex items-center gap-3">
+                <h1 class="text-base font-semibold text-white">{{ page_title }}</h1>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-xs text-slate-300">
+                    <i class="fa-solid fa-cloud text-sky-400"></i>
+                    <span>Modo Local / Docker Desktop</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenedor del contenido -->
+        <div class="p-8 flex-1">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+</body>
+</html>

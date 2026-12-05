@@ -1,0 +1,69 @@
+services:
+  # ----------------------------------------------------------------------------
+  # 1. Base de Datos Centralizada: PostgreSQL 16
+  # ----------------------------------------------------------------------------
+  manager-db:
+    image: postgres:16-alpine
+    container_name: universal_manager_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-universal_manager}
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - manager_db_data:/var/lib/postgresql/data
+    ports:
+      - "${PORT_DB:-5432}:5432"
+    networks:
+      - manager_network
+
+  # ----------------------------------------------------------------------------
+  # 2. Hub de Túneles Inversos: Chisel Server (Zero-Inbound)
+  # ----------------------------------------------------------------------------
+  manager-tunnel:
+    image: jpillora/chisel:latest
+    container_name: universal_manager_tunnel
+    restart: unless-stopped
+    command: ["server", "--reverse", "--port", "8002", "--auth", "${CHISEL_AUTH:-secret:tunnel123}"]
+    ports:
+      - "${PORT_TUNNEL:-8002}:8002"
+    networks:
+      - manager_network
+
+  # ----------------------------------------------------------------------------
+  # 3. Manager Web & Core API: Plano de Control Centralizado
+  # ----------------------------------------------------------------------------
+  manager-web:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: universal_manager_web
+    restart: unless-stopped
+    ports:
+      - "${PORT_WEB:-8000}:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@manager-db:5432/${POSTGRES_DB:-universal_manager}
+      - CHISEL_SERVER_URL=http://manager-tunnel:8002
+      - CHISEL_AUTH=${CHISEL_AUTH:-secret:tunnel123}
+    depends_on:
+      - manager-db
+      - manager-tunnel
+    networks:
+      - manager_network
+      - universal_network
+      - watchguard_network
+
+volumes:
+  manager_db_data:
+
+networks:
+  manager_network:
+    name: manager_network
+    driver: bridge
+  universal_network:
+    name: universal_network
+    driver: bridge
+  watchguard_network:
+    name: watchguard_network
+    driver: bridge

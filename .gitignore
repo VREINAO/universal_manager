@@ -1,0 +1,11 @@
+# Archivos locales de entorno y datos
+.env
+data/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/

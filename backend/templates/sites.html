@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div x-data="sitesApp()" class="space-y-6">
+
+    <!-- Encabezado con Botón de Nuevo Sitio -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-sm font-semibold text-white">Sitios Conectados a Universal Manager</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Monitorea y gestiona los endpoints de datos desplegados en cada sede u oficina</p>
+        </div>
+        <button @click="showAddModal = true" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-lg shadow-sky-600/30 transition-all flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>Registrar Nuevo Sitio</span>
+        </button>
+    </div>
+
+    <!-- Tabla de Sitios -->
+    <div class="rounded-2xl bg-slate-900/60 border border-slate-800 overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-slate-950/60 text-slate-400 font-semibold border-b border-slate-800 text-[11px] uppercase tracking-wider">
+                    <tr>
+                        <th class="px-6 py-3.5">ID del Sitio</th>
+                        <th class="px-6 py-3.5">Nombre y Descripción</th>
+                        <th class="px-6 py-3.5">Fabricante</th>
+                        <th class="px-6 py-3.5">Ubicación</th>
+                        <th class="px-6 py-3.5">Endpoint URL</th>
+                        <th class="px-6 py-3.5">Modo</th>
+                        <th class="px-6 py-3.5">Estado</th>
+                        <th class="px-6 py-3.5 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 font-normal">
+                    <template x-for="s in sites" :key="s.site_id">
+                        <tr class="hover:bg-slate-800/30 transition-colors">
+                            <td class="px-6 py-4 font-mono text-[11px] text-sky-400" x-text="s.site_id"></td>
+                            <td class="px-6 py-4">
+                                <div class="font-semibold text-white" x-text="s.name"></div>
+                                <div class="text-[11px] text-slate-400" x-text="s.description || 'Sin descripción'"></div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span x-show="s.vendor === 'fortinet'" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span> Fortinet
+                                </span>
+                                <span x-show="s.vendor === 'watchguard'" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> WatchGuard
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-slate-400" x-text="s.location || '-'"></td>
+                            <td class="px-6 py-4 font-mono text-[11px] text-slate-400" x-text="s.endpoint_url"></td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-0.5 rounded text-[10px] uppercase font-mono bg-slate-800 text-slate-400 border border-slate-700" x-text="s.connection_mode"></span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span x-show="s.status === 'online'" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Online
+                                </span>
+                                <span x-show="s.status !== 'online'" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Offline
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-right space-x-2">
+                                <button @click="pingSite(s)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-sky-400 font-medium transition-colors" title="Probar Conexión">
+                                    <i class="fa-solid fa-signal"></i>
+                                </button>
+                                <button @click="deleteSite(s)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-red-500/20 text-xs text-red-400 font-medium transition-colors" title="Eliminar Sitio">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal para Agregar Sitio -->
+    <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div @click.away="showAddModal = false" class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <h3 class="text-sm font-semibold text-white">Registrar Sitio en Universal Manager</h3>
+                <button @click="showAddModal = false" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form @submit.prevent="submitNewSite()" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">ID Único del Sitio (Slug)</label>
+                    <input type="text" x-model="form.site_id" required placeholder="ej. site-santiago-dc" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500 font-mono">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Nombre Amigable</label>
+                    <input type="text" x-model="form.name" required placeholder="ej. Sede Central Datacenter" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Fabricante</label>
+                        <select x-model="form.vendor" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                            <option value="fortinet">Fortinet FortiGate</option>
+                            <option value="watchguard">WatchGuard Firebox</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Ubicación</label>
+                        <input type="text" x-model="form.location" placeholder="ej. Santiago, Chile" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Endpoint URL (Local o Túnel)</label>
+                    <input type="text" x-model="form.endpoint_url" required placeholder="http://universal_fortigate_web:8080 o http://localhost:8090" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500 font-mono">
+                    <p class="text-[11px] text-slate-500 mt-1">En Docker Desktop, puedes usar el nombre de servicio o host.docker.internal.</p>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+                    <button type="button" @click="showAddModal = false" class="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">Guardar y Conectar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function sitesApp() {
+        return {
+            showAddModal: false,
+            sites: [
+                {% for s in sites %}
+                {
+                    site_id: '{{ s.site_id }}',
+                    name: '{{ s.name }}',
+                    vendor: '{{ s.vendor }}',
+                    description: '{{ s.description }}',
+                    location: '{{ s.location }}',
+                    endpoint_url: '{{ s.endpoint_url }}',
+                    connection_mode: '{{ s.connection_mode }}',
+                    status: '{{ s.status }}'
+                }{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ],
+            form: {
+                site_id: '',
+                name: '',
+                vendor: 'fortinet',
+                location: '',
+                endpoint_url: 'http://universal_fortigate_web:8080',
+                connection_mode: 'direct'
+            },
+            async pingSite(s) {
+                try {
+                    const resp = await fetch(`/api/sites/${s.site_id}/ping`, { method: 'POST' });
+                    const data = await resp.json();
+                    s.status = data.status;
+                } catch (e) {
+                    s.status = 'offline';
+                }
+            },
+            async deleteSite(s) {
+                if (!confirm(`¿Eliminar el sitio ${s.name}?`)) return;
+                try {
+                    await fetch(`/api/sites/${s.site_id}`, { method: 'DELETE' });
+                    this.sites = this.sites.filter(item => item.site_id !== s.site_id);
+                } catch (e) {
+                    alert('Error al eliminar sitio');
+                }
+            },
+            async submitNewSite() {
+                try {
+                    const resp = await fetch('/api/sites', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.form)
+                    });
+                    if (resp.ok) {
+                        location.reload();
+                    } else {
+                        const err = await resp.json();
+                        alert('Error: ' + err.detail);
+                    }
+                } catch (e) {
+                    alert('Error de conexión');
+                }
+            }
+        }
+    }
+</script>
+{% endblock %}
