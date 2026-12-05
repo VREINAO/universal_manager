@@ -19,6 +19,14 @@ El **Manager** es el plano de control centralizado de **Universal Manager Networ
 
 ---
 
+## ⚡ Instalación Rápida en 1 Comando (Linux / Servidor)
+
+```bash
+curl -sSL https://raw.githubusercontent.com/VREINAO/universal_manager/main/install.sh | bash
+```
+
+---
+
 ## ⚡ Despliegue Local en Docker Desktop
 
 Para levantar el Manager localmente:

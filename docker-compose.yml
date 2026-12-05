@@ -35,6 +35,7 @@ services:
   # 3. Manager Web & Core API: Plano de Control Centralizado
   # ----------------------------------------------------------------------------
   manager-web:
+    image: ${DOCKER_IMAGE_WEB:-barted/universal_manager:web-v1.0}
     build:
       context: ./backend
       dockerfile: Dockerfile
