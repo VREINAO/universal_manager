@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 import httpx
 
 from database import engine, get_db, Base
-from models import User, Site, EnrollmentToken, AuditLog
+from models import User, Site, EnrollmentToken, AuditLog, ManagedDevice
 
 # Crear tablas si no existen
 try:
@@ -77,6 +77,31 @@ class FederatedQueryPayload(BaseModel):
     limit: int = 50
     offset: int = 0
     filters: List[Dict[str, Any]] = []
+
+
+class ManagedDeviceCreatePayload(BaseModel):
+    device_id: Optional[str] = None
+    name: str
+    vendor: str = "fortigate"
+    module_type: str = "manager_fortigate"
+    description: Optional[str] = ""
+    location: Optional[str] = ""
+    endpoint_url: str
+    connection_mode: Optional[str] = "direct"
+
+
+class DeviceEnrollPayload(BaseModel):
+    token: str
+    device_name: str
+    vendor: str = "fortigate"
+    module_type: str = "manager_fortigate"
+    endpoint_url: Optional[str] = ""
+    description: Optional[str] = ""
+    location: Optional[str] = ""
+    fortigate_host: Optional[str] = ""
+    fortigate_serial: Optional[str] = ""
+    fortigate_version: Optional[str] = ""
+    vdom: Optional[str] = "root"
 
 
 # ----------------------------------------------------------------------------
@@ -185,6 +210,36 @@ async def view_tokens(request: Request, db: Session = Depends(get_db)):
             "request": request,
             "tokens": tokens,
             "page_title": "Tokens de Enrolamiento"
+        }
+    )
+
+
+@app.get("/devices", response_class=HTMLResponse)
+async def view_devices(request: Request, db: Session = Depends(get_db)):
+    devices = db.query(ManagedDevice).order_by(ManagedDevice.created_at.desc()).all()
+    return templates.TemplateResponse(
+        request=request,
+        name="devices.html",
+        context={
+            "request": request,
+            "devices": devices,
+            "page_title": "Manager Devices"
+        }
+    )
+
+
+@app.get("/devices/{device_id}", response_class=HTMLResponse)
+async def view_device_detail(device_id: str, request: Request, db: Session = Depends(get_db)):
+    device = db.query(ManagedDevice).filter(ManagedDevice.device_id == device_id).first()
+    if not device:
+        raise HTTPException(status_code=404, detail="Dispositivo no encontrado.")
+    return templates.TemplateResponse(
+        request=request,
+        name="device_detail.html",
+        context={
+            "request": request,
+            "device": device,
+            "page_title": f"Manager Devices · {device.name}"
         }
     )
 
@@ -460,3 +515,185 @@ async def auto_enroll_site(request: Request, payload: AutoEnrollPayload, db: Ses
         "site_name": new_site.name,
         "manager_url": "/sites"
     }
+
+
+# ----------------------------------------------------------------------------
+# Manager Devices (Módulos de Administración de Dispositivos)
+# ----------------------------------------------------------------------------
+ALLOWED_FORTIGATE_SECTIONS = {"overview", "policies", "interfaces", "addresses", "services", "routes"}
+
+
+async def probe_device(device: ManagedDevice, db: Session) -> Dict[str, Any]:
+    """Prueba conectividad con el módulo Manager Device y actualiza su metadata."""
+    url = device.endpoint_url.rstrip("/")
+    async with httpx.AsyncClient(timeout=5.0) as client:
+        try:
+            h_resp = await client.get(f"{url}/health")
+            if h_resp.status_code == 200:
+                device.status = "online"
+                device.last_seen = datetime.utcnow()
+                try:
+                    info_resp = await client.get(f"{url}/api/info")
+                    if info_resp.status_code == 200:
+                        info = info_resp.json()
+                        system = info.get("system", {})
+                        device.fortigate_host = info.get("fortigate_host", device.fortigate_host)
+                        device.fortigate_serial = system.get("serial", device.fortigate_serial)
+                        device.fortigate_version = system.get("version", device.fortigate_version)
+                        device.vdom = info.get("vdom", device.vdom)
+                        device.device_info = info
+                except Exception:
+                    pass
+                db.commit()
+                return {"device_id": device.device_id, "status": "online"}
+        except Exception as e:
+            device.status = "offline"
+            db.commit()
+            return {"device_id": device.device_id, "status": "offline", "error": str(e)}
+
+    device.status = "offline"
+    db.commit()
+    return {"device_id": device.device_id, "status": "offline"}
+
+
+@app.get("/api/devices")
+async def list_devices(db: Session = Depends(get_db)):
+    devices = db.query(ManagedDevice).order_by(ManagedDevice.created_at.desc()).all()
+    return [
+        {
+            "device_id": d.device_id,
+            "name": d.name,
+            "vendor": d.vendor,
+            "module_type": d.module_type,
+            "description": d.description,
+            "location": d.location,
+            "endpoint_url": d.endpoint_url,
+            "connection_mode": d.connection_mode,
+            "status": d.status,
+            "fortigate_host": d.fortigate_host,
+            "fortigate_serial": d.fortigate_serial,
+            "fortigate_version": d.fortigate_version,
+            "vdom": d.vdom,
+            "last_seen": d.last_seen.isoformat() if d.last_seen else None,
+        }
+        for d in devices
+    ]
+
+
+@app.post("/api/devices")
+async def create_device(payload: ManagedDeviceCreatePayload, db: Session = Depends(get_db)):
+    dev_id = (payload.device_id or f"dev-{payload.vendor.lower()}-{secrets.token_hex(4)}").strip()
+    existing = db.query(ManagedDevice).filter(ManagedDevice.device_id == dev_id).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="El ID del dispositivo ya existe.")
+
+    device = ManagedDevice(
+        device_id=dev_id,
+        name=payload.name.strip(),
+        vendor=payload.vendor.lower(),
+        module_type=payload.module_type,
+        description=payload.description or "",
+        location=payload.location or "",
+        endpoint_url=payload.endpoint_url.strip().rstrip("/"),
+        connection_mode=payload.connection_mode or "direct",
+    )
+    db.add(device)
+    db.commit()
+    db.refresh(device)
+    await probe_device(device, db)
+    return {"status": "ok", "device_id": device.device_id, "state": device.status}
+
+
+@app.post("/api/devices/enroll")
+async def auto_enroll_device(request: Request, payload: DeviceEnrollPayload, db: Session = Depends(get_db)):
+    token = db.query(EnrollmentToken).filter(
+        EnrollmentToken.token == payload.token.strip(),
+        EnrollmentToken.is_active == True
+    ).first()
+
+    if not token:
+        raise HTTPException(status_code=403, detail="Token de enrolamiento no válido o inactivo.")
+
+    if token.max_uses > 0 and token.uses_count >= token.max_uses:
+        token.is_active = False
+        db.commit()
+        raise HTTPException(status_code=403, detail="El token ha alcanzado su límite de usos.")
+
+    dev_id = f"dev-{payload.vendor.lower()}-{secrets.token_hex(4)}"
+    client_host = request.client.host if request.client else "localhost"
+    endpoint = payload.endpoint_url.strip().rstrip("/") if payload.endpoint_url else f"http://{client_host}:8080"
+
+    device = ManagedDevice(
+        device_id=dev_id,
+        name=payload.device_name,
+        vendor=payload.vendor.lower(),
+        module_type=payload.module_type,
+        description=payload.description or f"Enrolado automáticamente con token: {token.label}",
+        location=payload.location or "",
+        endpoint_url=endpoint,
+        connection_mode="direct",
+        auth_token=payload.token.strip(),
+        fortigate_host=payload.fortigate_host or "",
+        fortigate_serial=payload.fortigate_serial or "",
+        fortigate_version=payload.fortigate_version or "",
+        vdom=payload.vdom or "root",
+        status="online",
+        last_seen=datetime.utcnow(),
+    )
+    db.add(device)
+
+    token.uses_count += 1
+    if token.max_uses > 0 and token.uses_count >= token.max_uses:
+        token.is_active = False
+
+    db.commit()
+    db.refresh(device)
+    await probe_device(device, db)
+
+    return {
+        "status": "enrolled",
+        "device_id": device.device_id,
+        "device_name": device.name,
+        "manager_url": "/devices",
+    }
+
+
+@app.post("/api/devices/{device_id}/ping")
+async def ping_device(device_id: str, db: Session = Depends(get_db)):
+    device = db.query(ManagedDevice).filter(ManagedDevice.device_id == device_id).first()
+    if not device:
+        raise HTTPException(status_code=404, detail="Dispositivo no encontrado.")
+    return await probe_device(device, db)
+
+
+@app.delete("/api/devices/{device_id}")
+async def delete_device(device_id: str, db: Session = Depends(get_db)):
+    device = db.query(ManagedDevice).filter(ManagedDevice.device_id == device_id).first()
+    if not device:
+        raise HTTPException(status_code=404, detail="Dispositivo no encontrado.")
+    db.delete(device)
+    db.commit()
+    return {"status": "ok", "deleted": device_id}
+
+
+@app.get("/api/devices/{device_id}/fortigate/{section}")
+async def proxy_fortigate_readonly(device_id: str, section: str, db: Session = Depends(get_db)):
+    """Proxy de solo lectura hacia el módulo Manager Fortigate."""
+    if section not in ALLOWED_FORTIGATE_SECTIONS:
+        raise HTTPException(status_code=400, detail=f"Sección no permitida: {section}")
+
+    device = db.query(ManagedDevice).filter(ManagedDevice.device_id == device_id).first()
+    if not device:
+        raise HTTPException(status_code=404, detail="Dispositivo no encontrado.")
+
+    target_url = f"{device.endpoint_url.rstrip('/')}/api/fortigate/{section}"
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(target_url)
+            if resp.status_code != 200:
+                raise HTTPException(status_code=502, detail=f"El módulo respondió HTTP {resp.status_code}: {resp.text}")
+            return resp.json()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"No se pudo conectar con el módulo Manager Fortigate: {e}")

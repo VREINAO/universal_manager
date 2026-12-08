@@ -71,6 +71,11 @@
                 Visor Federado de Logs
             </a>
 
+            <a href="/devices" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all {% if request.url.path.startswith('/devices') %}bg-sky-500/10 text-sky-400 border border-sky-500/20 font-semibold{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %}">
+                <i class="fa-solid fa-shield-halved w-4 text-center"></i>
+                Manager Devices
+            </a>
+
             <div class="pt-6 px-2 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Aprovisionamiento</div>
 
             <a href="/tokens" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all {% if request.url.path == '/tokens' %}bg-sky-500/10 text-sky-400 border border-sky-500/20 font-semibold{% else %}text-slate-400 hover:text-white hover:bg-slate-800/60{% endif %}">

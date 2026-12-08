@@ -58,3 +58,27 @@ class AuditLog(Base):
     details = Column(Text, default="")
     ip_address = Column(String(45), default="")
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class ManagedDevice(Base):
+    __tablename__ = "managed_devices"
+
+    id = Column(Integer, primary_key=True, index=True)
+    device_id = Column(String(64), unique=True, index=True, nullable=False)
+    name = Column(String(100), nullable=False)
+    vendor = Column(String(50), default="fortigate")
+    module_type = Column(String(50), default="manager_fortigate")
+    description = Column(Text, default="")
+    location = Column(String(100), default="")
+    endpoint_url = Column(String(255), nullable=False)
+    auth_token = Column(String(255), default="")
+    connection_mode = Column(String(20), default="direct")
+    status = Column(String(20), default="offline")
+    last_seen = Column(DateTime, nullable=True)
+    fortigate_host = Column(String(255), default="")
+    fortigate_serial = Column(String(100), default="")
+    fortigate_version = Column(String(50), default="")
+    vdom = Column(String(50), default="root")
+    device_info = Column(JSON, default=dict)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
