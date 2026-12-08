@@ -110,12 +110,21 @@
                         <th class="px-6 py-3.5 text-right">Acción</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-800/60 font-normal">
                     <template x-for="site in sites" :key="site.site_id">
-                        <tr class="hover:bg-slate-800/30 transition-colors">
+                        <tbody class="divide-y divide-slate-800/60 font-normal">
+                        <tr @click="toggleSiteDetails(site)"
+                            class="transition-colors"
+                            :class="['fortinet', 'watchguard'].includes(site.vendor) ? 'hover:bg-slate-800/40 cursor-pointer' : 'hover:bg-slate-800/20'">
                             <td class="px-6 py-4">
-                                <div class="font-semibold text-white" x-text="site.name"></div>
-                                <div class="text-[10px] font-mono text-slate-500" x-text="site.site_id"></div>
+                                <div class="flex items-center gap-2.5">
+                                    <i x-show="['fortinet', 'watchguard'].includes(site.vendor)"
+                                       class="fa-solid text-[10px] text-slate-400 transition-transform"
+                                       :class="expandedSiteId === site.site_id ? 'fa-chevron-down text-sky-400' : 'fa-chevron-right'"></i>
+                                    <div>
+                                        <div class="font-semibold text-white" x-text="site.name"></div>
+                                        <div class="text-[10px] font-mono text-slate-500" x-text="site.site_id"></div>
+                                    </div>
+                                </div>
                             </td>
                             <td class="px-6 py-4">
                                 <span x-show="site.vendor === 'fortinet'" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
@@ -137,14 +146,129 @@
                             </td>
                             <td class="px-6 py-4 font-mono font-medium text-white" x-text="formatNumber(site.total_logs)"></td>
                             <td class="px-6 py-4 text-right">
-                                <button @click="testPing(site)" :disabled="site._pinging" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-sky-400 font-medium transition-colors">
+                                <button @click.stop="testPing(site)" :disabled="site._pinging" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-sky-400 font-medium transition-colors">
                                     <span x-show="!site._pinging">Ping</span>
                                     <span x-show="site._pinging" class="fa-solid fa-spinner fa-spin"></span>
                                 </button>
                             </td>
                         </tr>
+                        <!-- Panel Desplegable de Telemetría (Solo Fortinet / WatchGuard) -->
+                        <tr x-show="expandedSiteId === site.site_id" x-cloak class="bg-slate-950/70">
+                            <td colspan="7" class="px-6 py-5">
+                                <div x-show="site._loadingTelemetry" class="flex items-center gap-2 text-xs text-slate-400 py-4">
+                                    <i class="fa-solid fa-spinner fa-spin text-sky-400"></i>
+                                    <span>Consultando telemetría de recursos e ingesta de los últimos 7 días...</span>
+                                </div>
+
+                                <div x-show="!site._loadingTelemetry && site._telemetryError" class="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                    <span x-text="site._telemetryError"></span>
+                                </div>
+
+                                <div x-show="!site._loadingTelemetry && site._telemetry" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                                    <!-- 1. CPU & RAM últimos 7 días -->
+                                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                                                <i class="fa-solid fa-microchip text-sky-400"></i> CPU & RAM (7 días)
+                                            </span>
+                                            <div class="flex items-center gap-2 text-[10px] font-mono">
+                                                <span class="text-sky-400" x-text="'CPU: ' + (site._telemetry?.system?.cpu_percent ?? 0) + '%'"></span>
+                                                <span class="text-indigo-400" x-text="'RAM: ' + (site._telemetry?.system?.memory_percent ?? 0) + '%'"></span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Barras 7d -->
+                                        <div class="grid grid-cols-7 gap-2 items-end h-24 pt-2 border-b border-slate-800 pb-1">
+                                            <template x-for="day in (site._telemetry?.history_7d?.resources || [])" :key="day.date">
+                                                <div class="flex flex-col items-center justify-end h-full gap-1"
+                                                     :title="day.date + ': CPU ' + (day.avg_cpu !== null ? day.avg_cpu + '% (max ' + day.max_cpu + '%)' : 'Sin muestras') + ' | RAM ' + (day.avg_mem !== null ? day.avg_mem + '%' : 'Sin muestras')">
+                                                    <div class="w-full flex items-end justify-center gap-0.5 h-16">
+                                                        <div class="w-2 bg-sky-500/80 rounded-t transition-all"
+                                                             :style="'height: ' + (day.avg_cpu !== null ? Math.max(6, Math.min(100, day.avg_cpu)) : 2) + '%; opacity: ' + (day.avg_cpu !== null ? 1 : 0.2)"></div>
+                                                        <div class="w-2 bg-indigo-500/80 rounded-t transition-all"
+                                                             :style="'height: ' + (day.avg_mem !== null ? Math.max(6, Math.min(100, day.avg_mem)) : 2) + '%; opacity: ' + (day.avg_mem !== null ? 1 : 0.2)"></div>
+                                                    </div>
+                                                    <span class="text-[9px] font-mono text-slate-500" x-text="day.label"></span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                        <div class="flex items-center justify-between text-[10px] text-slate-400">
+                                            <span class="flex items-center gap-3">
+                                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-sky-500 inline-block"></span> CPU</span>
+                                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-indigo-500 inline-block"></span> RAM</span>
+                                            </span>
+                                            <span class="font-mono" x-text="formatBytes(site._telemetry?.system?.memory_used) + ' / ' + formatBytes(site._telemetry?.system?.memory_total)"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- 2. Uso de Disco -->
+                                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                                                <i class="fa-solid fa-hard-drive text-emerald-400"></i> Uso de Disco
+                                            </span>
+                                            <span class="text-xs font-mono font-semibold text-emerald-400"
+                                                  x-text="(site._telemetry?.storage?.ch_used_percent ?? 0) + '% usado'"></span>
+                                        </div>
+                                        <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                                            <div class="h-2.5 rounded-full transition-all"
+                                                 :class="(site._telemetry?.storage?.ch_used_percent ?? 0) > 85 ? 'bg-red-500' : 'bg-emerald-500'"
+                                                 :style="'width: ' + Math.min(100, Math.max(2, site._telemetry?.storage?.ch_used_percent ?? 0)) + '%'"></div>
+                                        </div>
+                                        <div class="space-y-1.5 text-[11px] pt-1">
+                                            <div class="flex justify-between">
+                                                <span class="text-slate-400">Ocupado / Total:</span>
+                                                <span class="font-mono text-white" x-text="formatBytes(site._telemetry?.storage?.ch_used_bytes) + ' / ' + formatBytes(site._telemetry?.storage?.ch_total_bytes)"></span>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span class="text-slate-400">Espacio Libre:</span>
+                                                <span class="font-mono text-emerald-400" x-text="formatBytes(site._telemetry?.storage?.ch_free_bytes)"></span>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span class="text-slate-400">Espacio ocupado por logs:</span>
+                                                <span class="font-mono text-slate-200" x-text="formatBytes(site._telemetry?.storage?.bytes_on_disk)"></span>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span class="text-slate-400">Autonomía estimada:</span>
+                                                <span class="font-mono text-sky-400" x-text="(site._telemetry?.storage?.coverage_days ?? 0) > 3650 ? '>10 años' : (site._telemetry?.storage?.coverage_days ?? 0) + ' días'"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. Ingesta de Logs por Día (7 días) -->
+                                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                                                <i class="fa-solid fa-chart-column text-amber-400"></i> Ingesta Diaria (7 días)
+                                            </span>
+                                            <span class="text-[10px] font-mono text-amber-400"
+                                                  x-text="(site._telemetry?.storage?.eps ?? 0) + ' EPS (~' + formatNumber(site._telemetry?.storage?.daily_logs) + '/día)'"></span>
+                                        </div>
+
+                                        <div class="grid grid-cols-7 gap-2 items-end h-24 pt-2 border-b border-slate-800 pb-1">
+                                            <template x-for="d in (site._telemetry?.history_7d?.ingestion || [])" :key="d.date">
+                                                <div class="flex flex-col items-center justify-end h-full gap-1"
+                                                     :title="d.date + ': ' + formatNumber(d.logs) + ' logs'">
+                                                    <div class="w-full flex items-end justify-center h-16">
+                                                        <div class="w-4 bg-amber-500/80 hover:bg-amber-400 rounded-t transition-all"
+                                                             :style="'height: ' + getIngestionBarHeight(site._telemetry?.history_7d?.ingestion || [], d.logs) + '%'"></div>
+                                                    </div>
+                                                    <span class="text-[9px] font-mono text-slate-500" x-text="d.label"></span>
+                                                </div>
+                                            </template>
+                                        </div>
+
+                                        <div class="flex items-center justify-between text-[10px] text-slate-400">
+                                            <span x-text="'Última 1h: ' + formatNumber(site._telemetry?.storage?.logs_1h) + ' logs'"></span>
+                                            <span x-text="'Últimas 24h: ' + formatNumber(site._telemetry?.storage?.logs_24h) + ' logs'"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
                     </template>
-                </tbody>
             </table>
         </div>
     </div>
@@ -155,6 +279,7 @@
     function dashboardApp() {
         return {
             loading: false,
+            expandedSiteId: null,
             stats: {
                 total_sites: {{ total_sites }},
                 online_sites: {{ online_sites }},
@@ -170,13 +295,57 @@
                     endpoint_url: '{{ s.endpoint_url }}',
                     status: '{{ s.status }}',
                     total_logs: {{ s.total_logs_cache or 0 }},
-                    _pinging: false
+                    _pinging: false,
+                    _loadingTelemetry: false,
+                    _telemetry: null,
+                    _telemetryError: ''
                 }{% if not loop.last %},{% endif %}
                 {% endfor %}
             ],
             formatNumber(num) {
                 if (num === null || num === undefined) return '0';
-                return num.toLocaleString();
+                return Number(num).toLocaleString();
+            },
+            formatBytes(bytes) {
+                if (!bytes || bytes === 0) return '0 B';
+                const num = Number(bytes);
+                if (isNaN(num) || num === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+                const i = Math.floor(Math.log(num) / Math.log(k));
+                return parseFloat((num / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+            },
+            getIngestionBarHeight(list, val) {
+                const maxVal = Math.max(1, ...list.map(item => Number(item.logs) || 0));
+                if (!val) return 3;
+                return Math.max(8, Math.round((Number(val) / maxVal) * 100));
+            },
+            async toggleSiteDetails(site) {
+                if (!['fortinet', 'watchguard'].includes((site.vendor || '').toLowerCase())) {
+                    return;
+                }
+                if (this.expandedSiteId === site.site_id) {
+                    this.expandedSiteId = null;
+                    return;
+                }
+                this.expandedSiteId = site.site_id;
+                site._loadingTelemetry = true;
+                site._telemetryError = '';
+                try {
+                    const resp = await fetch(`/api/sites/${site.site_id}/telemetry`);
+                    const data = await resp.json();
+                    if (!resp.ok) {
+                        site._telemetryError = data.detail || 'Error al obtener telemetría del módulo.';
+                        site._telemetry = null;
+                    } else {
+                        site._telemetry = data;
+                    }
+                } catch (e) {
+                    site._telemetryError = 'No se pudo consultar la telemetría: ' + e.message;
+                    site._telemetry = null;
+                } finally {
+                    site._loadingTelemetry = false;
+                }
             },
             async testPing(site) {
                 site._pinging = true;

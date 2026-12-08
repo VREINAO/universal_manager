@@ -44,12 +44,14 @@
             <!-- Rango de Tiempo -->
             <div>
                 <label class="block text-[11px] font-medium text-slate-400 mb-1">Ventana Temporal</label>
-                <select x-model="timeRange" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                <select x-model="timeRange" @change="onTimeRangeChange()" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
                     <option value="15m">Últimos 15 minutos</option>
                     <option value="1h" selected>Última 1 hora</option>
                     <option value="6h">Últimas 6 horas</option>
                     <option value="24h">Últimas 24 horas</option>
                     <option value="7d">Últimos 7 días</option>
+                    <option value="30d">Últimos 30 días</option>
+                    <option value="custom">Personalizado (Rango de fechas)</option>
                 </select>
             </div>
 
@@ -57,6 +59,170 @@
             <div>
                 <label class="block text-[11px] font-medium text-slate-400 mb-1">Búsqueda Rápida (IP, Acción, Texto)</label>
                 <input type="text" x-model="searchTerm" @keydown.enter="runQuery()" placeholder="ej. 192.168.1.50, accept, deny" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500 font-mono">
+            </div>
+        </div>
+
+        <!-- Selector de Fechas y Horas Personalizado -->
+        <div x-show="timeRange === 'custom'" x-cloak class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-3 border-t border-slate-800/80">
+            <!-- INICIO -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                <span class="block text-[11px] font-semibold text-sky-400 uppercase tracking-wider">Inicio (Hora Local)</span>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <!-- Recuadro Fecha Inicio + Mini Calendario -->
+                    <div class="relative" @click.away="if (activePicker === 'startDate') activePicker = null">
+                        <label class="block text-[10px] text-slate-400 mb-1">Fecha Inicio</label>
+                        <button type="button" @click="toggleCalendar('startDate')"
+                                class="w-full flex items-center justify-between bg-slate-900 border border-slate-700/80 hover:border-sky-500 rounded-xl px-3 py-2 text-xs text-white font-mono transition-colors">
+                            <span x-text="startDateStr || 'Seleccionar'"></span>
+                            <i class="fa-regular fa-calendar text-sky-400"></i>
+                        </button>
+
+                        <!-- Popover Mini Calendario -->
+                        <div x-show="activePicker === 'startDate'" x-transition
+                             class="absolute left-0 mt-2 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3 z-40">
+                            <div class="flex items-center justify-between mb-2">
+                                <button type="button" @click="changeCalMonth(-1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <span class="text-xs font-semibold text-white capitalize" x-text="calMonthLabel()"></span>
+                                <button type="button" @click="changeCalMonth(1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-500 font-semibold mb-1">
+                                <span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center text-xs">
+                                <template x-for="(cell, idx) in calDays()" :key="idx">
+                                    <button type="button" :disabled="!cell.day" @click="selectCalDay('start', cell.iso)"
+                                            class="h-7 rounded-lg font-mono text-[11px] transition-colors flex items-center justify-center"
+                                            :class="!cell.day ? 'invisible' : (startDateStr === cell.iso ? 'bg-sky-600 text-white font-bold shadow-md shadow-sky-600/30' : (cell.isToday ? 'border border-sky-500/50 text-sky-300 hover:bg-slate-800' : 'text-slate-300 hover:bg-slate-800'))">
+                                        <span x-text="cell.day"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recuadro Hora Inicio + Barra Incremental -->
+                    <div class="relative" @click.away="if (activePicker === 'startTime') activePicker = null">
+                        <label class="block text-[10px] text-slate-400 mb-1">Hora Inicio</label>
+                        <button type="button" @click="activePicker = (activePicker === 'startTime' ? null : 'startTime')"
+                                class="w-full flex items-center justify-between bg-slate-900 border border-slate-700/80 hover:border-sky-500 rounded-xl px-3 py-2 text-xs text-white font-mono transition-colors">
+                            <span x-text="pad2(startHour) + ':' + pad2(startMin)"></span>
+                            <i class="fa-regular fa-clock text-sky-400"></i>
+                        </button>
+
+                        <!-- Popover Barra Incremental Hora/Minuto -->
+                        <div x-show="activePicker === 'startTime'" x-transition
+                             class="absolute right-0 mt-2 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3.5 z-40 space-y-3">
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                                <span class="text-[11px] font-semibold text-slate-300">Hora de Inicio</span>
+                                <span class="text-sm font-mono font-bold text-sky-400" x-text="pad2(startHour) + ':' + pad2(startMin)"></span>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-[11px] text-slate-400">
+                                    <span>Hora (00-23)</span>
+                                    <span class="font-mono text-white" x-text="pad2(startHour) + ' h'"></span>
+                                </div>
+                                <input type="range" min="0" max="23" x-model.number="startHour" class="w-full accent-sky-500 cursor-pointer">
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-[11px] text-slate-400">
+                                    <span>Minuto (00-59)</span>
+                                    <span class="font-mono text-white" x-text="pad2(startMin) + ' m'"></span>
+                                </div>
+                                <input type="range" min="0" max="59" x-model.number="startMin" class="w-full accent-sky-500 cursor-pointer">
+                            </div>
+                            <div class="flex items-center justify-between pt-1 gap-1.5">
+                                <button type="button" @click="startHour = 0; startMin = 0" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300">00:00</button>
+                                <button type="button" @click="startHour = 8; startMin = 0" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300">08:00</button>
+                                <button type="button" @click="startHour = 12; startMin = 0" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300">12:00</button>
+                                <button type="button" @click="activePicker = null" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-[10px] font-semibold text-white">Listo</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TÉRMINO -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 space-y-2">
+                <span class="block text-[11px] font-semibold text-emerald-400 uppercase tracking-wider">Término (Hora Local)</span>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <!-- Recuadro Fecha Término + Mini Calendario -->
+                    <div class="relative" @click.away="if (activePicker === 'endDate') activePicker = null">
+                        <label class="block text-[10px] text-slate-400 mb-1">Fecha Término</label>
+                        <button type="button" @click="toggleCalendar('endDate')"
+                                class="w-full flex items-center justify-between bg-slate-900 border border-slate-700/80 hover:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white font-mono transition-colors">
+                            <span x-text="endDateStr || 'Seleccionar'"></span>
+                            <i class="fa-regular fa-calendar text-emerald-400"></i>
+                        </button>
+
+                        <!-- Popover Mini Calendario -->
+                        <div x-show="activePicker === 'endDate'" x-transition
+                             class="absolute left-0 mt-2 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3 z-40">
+                            <div class="flex items-center justify-between mb-2">
+                                <button type="button" @click="changeCalMonth(-1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <span class="text-xs font-semibold text-white capitalize" x-text="calMonthLabel()"></span>
+                                <button type="button" @click="changeCalMonth(1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-500 font-semibold mb-1">
+                                <span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center text-xs">
+                                <template x-for="(cell, idx) in calDays()" :key="idx">
+                                    <button type="button" :disabled="!cell.day" @click="selectCalDay('end', cell.iso)"
+                                            class="h-7 rounded-lg font-mono text-[11px] transition-colors flex items-center justify-center"
+                                            :class="!cell.day ? 'invisible' : (endDateStr === cell.iso ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-600/30' : (cell.isToday ? 'border border-emerald-500/50 text-emerald-300 hover:bg-slate-800' : 'text-slate-300 hover:bg-slate-800'))">
+                                        <span x-text="cell.day"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recuadro Hora Término + Barra Incremental -->
+                    <div class="relative" @click.away="if (activePicker === 'endTime') activePicker = null">
+                        <label class="block text-[10px] text-slate-400 mb-1">Hora Término</label>
+                        <button type="button" @click="activePicker = (activePicker === 'endTime' ? null : 'endTime')"
+                                class="w-full flex items-center justify-between bg-slate-900 border border-slate-700/80 hover:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white font-mono transition-colors">
+                            <span x-text="pad2(endHour) + ':' + pad2(endMin)"></span>
+                            <i class="fa-regular fa-clock text-emerald-400"></i>
+                        </button>
+
+                        <!-- Popover Barra Incremental Hora/Minuto -->
+                        <div x-show="activePicker === 'endTime'" x-transition
+                             class="absolute right-0 mt-2 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3.5 z-40 space-y-3">
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                                <span class="text-[11px] font-semibold text-slate-300">Hora de Término</span>
+                                <span class="text-sm font-mono font-bold text-emerald-400" x-text="pad2(endHour) + ':' + pad2(endMin)"></span>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-[11px] text-slate-400">
+                                    <span>Hora (00-23)</span>
+                                    <span class="font-mono text-white" x-text="pad2(endHour) + ' h'"></span>
+                                </div>
+                                <input type="range" min="0" max="23" x-model.number="endHour" class="w-full accent-emerald-500 cursor-pointer">
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-[11px] text-slate-400">
+                                    <span>Minuto (00-59)</span>
+                                    <span class="font-mono text-white" x-text="pad2(endMin) + ' m'"></span>
+                                </div>
+                                <input type="range" min="0" max="59" x-model.number="endMin" class="w-full accent-emerald-500 cursor-pointer">
+                            </div>
+                            <div class="flex items-center justify-between pt-1 gap-1.5">
+                                <button type="button" @click="setEndNow()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300">Ahora</button>
+                                <button type="button" @click="endHour = 23; endMin = 59" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300">23:59</button>
+                                <button type="button" @click="activePicker = null" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-[10px] font-semibold text-white">Listo</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -151,10 +317,96 @@
             selectedSite: '',
             vendorFilter: 'all',
             timeRange: '1h',
+            activePicker: null,
+            calYear: new Date().getFullYear(),
+            calMonth: new Date().getMonth(),
+            startDateStr: '',
+            startHour: 0,
+            startMin: 0,
+            endDateStr: '',
+            endHour: 23,
+            endMin: 59,
             searchTerm: '',
             logs: [],
             totalPolled: 0,
             selectedLog: null,
+            pad2(n) {
+                return String(n ?? 0).padStart(2, '0');
+            },
+            toDateStr(date) {
+                return `${date.getFullYear()}-${this.pad2(date.getMonth() + 1)}-${this.pad2(date.getDate())}`;
+            },
+            onTimeRangeChange() {
+                if (this.timeRange === 'custom' && (!this.startDateStr || !this.endDateStr)) {
+                    const now = new Date();
+                    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+                    this.startDateStr = this.toDateStr(yesterday);
+                    this.startHour = yesterday.getHours();
+                    this.startMin = yesterday.getMinutes();
+                    this.endDateStr = this.toDateStr(now);
+                    this.endHour = now.getHours();
+                    this.endMin = now.getMinutes();
+                }
+            },
+            setEndNow() {
+                const now = new Date();
+                this.endDateStr = this.toDateStr(now);
+                this.endHour = now.getHours();
+                this.endMin = now.getMinutes();
+            },
+            toggleCalendar(which) {
+                if (this.activePicker === which) {
+                    this.activePicker = null;
+                    return;
+                }
+                const refStr = which === 'startDate' ? this.startDateStr : this.endDateStr;
+                if (refStr) {
+                    const [y, m] = refStr.split('-').map(Number);
+                    if (y && m) {
+                        this.calYear = y;
+                        this.calMonth = m - 1;
+                    }
+                }
+                this.activePicker = which;
+            },
+            changeCalMonth(delta) {
+                const d = new Date(this.calYear, this.calMonth + delta, 1);
+                this.calYear = d.getFullYear();
+                this.calMonth = d.getMonth();
+            },
+            calMonthLabel() {
+                return new Date(this.calYear, this.calMonth, 1).toLocaleDateString('es-ES', {
+                    month: 'long',
+                    year: 'numeric'
+                });
+            },
+            calDays() {
+                const firstDay = new Date(this.calYear, this.calMonth, 1).getDay();
+                const offset = (firstDay + 6) % 7; // Lunes = 0
+                const daysInMonth = new Date(this.calYear, this.calMonth + 1, 0).getDate();
+                const todayIso = this.toDateStr(new Date());
+                const cells = [];
+                for (let i = 0; i < offset; i++) cells.push({ day: null, iso: '' });
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const iso = `${this.calYear}-${this.pad2(this.calMonth + 1)}-${this.pad2(d)}`;
+                    cells.push({ day: d, iso, isToday: iso === todayIso });
+                }
+                return cells;
+            },
+            selectCalDay(target, iso) {
+                if (!iso) return;
+                if (target === 'start') {
+                    this.startDateStr = iso;
+                } else {
+                    this.endDateStr = iso;
+                }
+                this.activePicker = null;
+            },
+            buildUtcDate(dateStr, hour, min, sec) {
+                const [y, m, d] = dateStr.split('-').map(Number);
+                const local = new Date(y, m - 1, d, Number(hour) || 0, Number(min) || 0, sec);
+                return local.toISOString().replace('T', ' ').substring(0, 19);
+            },
             formatDate(ts) {
                 if (!ts) return '-';
                 return ts.replace('T', ' ').substring(0, 19);
@@ -169,6 +421,14 @@
                         search: this.searchTerm,
                         limit: 50
                     };
+                    if (this.timeRange === 'custom') {
+                        if (this.startDateStr) {
+                            payload.start_date = this.buildUtcDate(this.startDateStr, this.startHour, this.startMin, 0);
+                        }
+                        if (this.endDateStr) {
+                            payload.end_date = this.buildUtcDate(this.endDateStr, this.endHour, this.endMin, 59);
+                        }
+                    }
                     const resp = await fetch('/api/federated-query', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },

@@ -72,6 +72,8 @@ class FederatedQueryPayload(BaseModel):
     vendor: Optional[str] = "all"
     search: Optional[str] = None
     time_range: str = "1h"
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
     limit: int = 50
     offset: int = 0
     filters: List[Dict[str, Any]] = []
@@ -276,6 +278,31 @@ async def ping_single_site(site_id: str, db: Session = Depends(get_db)):
     return result
 
 
+@app.get("/api/sites/{site_id}/telemetry")
+async def get_site_telemetry(site_id: str, db: Session = Depends(get_db)):
+    """Obtiene telemetría (CPU/RAM 7d, disco e ingesta diaria) de módulos Fortinet o WatchGuard."""
+    site = db.query(Site).filter(Site.site_id == site_id).first()
+    if not site:
+        raise HTTPException(status_code=404, detail="Sitio no encontrado.")
+    if (site.vendor or "").lower() not in ("fortinet", "watchguard"):
+        raise HTTPException(
+            status_code=400,
+            detail="Telemetría detallada disponible solo para módulos Fortinet y WatchGuard."
+        )
+
+    metrics_url = f"{site.endpoint_url.rstrip('/')}/api/system/metrics"
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(metrics_url)
+            if resp.status_code != 200:
+                raise HTTPException(status_code=502, detail=f"El módulo respondió HTTP {resp.status_code}")
+            return resp.json()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"No se pudo conectar con el módulo: {e}")
+
+
 @app.delete("/api/sites/{site_id}")
 async def delete_site(site_id: str, db: Session = Depends(get_db)):
     site = db.query(Site).filter(Site.site_id == site_id).first()
@@ -310,6 +337,8 @@ async def federated_query(payload: FederatedQueryPayload, db: Session = Depends(
             site_payload = {
                 "filters": payload.filters,
                 "time_range": payload.time_range,
+                "start_date": payload.start_date,
+                "end_date": payload.end_date,
                 "limit": payload.limit,
                 "offset": payload.offset,
                 "search": payload.search
