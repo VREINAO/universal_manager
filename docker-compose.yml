@@ -46,7 +46,11 @@ services:
     environment:
       - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@manager-db:5432/${POSTGRES_DB:-universal_manager}
       - CHISEL_SERVER_URL=http://manager-tunnel:8002
+      - CHISEL_PUBLIC_URL=${CHISEL_PUBLIC_URL:-}
       - CHISEL_AUTH=${CHISEL_AUTH:-secret:tunnel123}
+      - PORT_TUNNEL=${PORT_TUNNEL:-8002}
+      - TUNNEL_PORT_MIN=${TUNNEL_PORT_MIN:-18100}
+      - TUNNEL_PORT_MAX=${TUNNEL_PORT_MAX:-18999}
     depends_on:
       - manager-db
       - manager-tunnel

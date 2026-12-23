@@ -1,7 +1,9 @@
 import os
+import re
 import json
 import secrets
 import hashlib
+from urllib.parse import urlparse
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 
@@ -31,6 +33,72 @@ app = FastAPI(
 templates = Jinja2Templates(directory="templates")
 
 CHISEL_SERVER_URL = os.getenv("CHISEL_SERVER_URL", "http://manager-tunnel:8002")
+CHISEL_PUBLIC_URL = os.getenv("CHISEL_PUBLIC_URL", "").strip().rstrip("/")
+CHISEL_AUTH = os.getenv("CHISEL_AUTH", "secret:tunnel123").strip()
+PORT_TUNNEL = int(os.getenv("PORT_TUNNEL", "8002") or 8002)
+TUNNEL_PORT_MIN = int(os.getenv("TUNNEL_PORT_MIN", "18100") or 18100)
+TUNNEL_PORT_MAX = int(os.getenv("TUNNEL_PORT_MAX", "18999") or 18999)
+
+
+def _resolve_chisel_public_url(request: Request) -> str:
+    """Determina la URL pública del servidor Chisel que deben usar los módulos remotos."""
+    if CHISEL_PUBLIC_URL:
+        return CHISEL_PUBLIC_URL
+    host_header = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    hostname = host_header.split(",")[0].strip()
+    if hostname.startswith("[") and "]" in hostname:
+        hostname = hostname.split("]")[0] + "]"
+    elif ":" in hostname:
+        hostname = hostname.rsplit(":", 1)[0]
+    if hostname in ("", "universal_manager_web", "manager-web"):
+        return CHISEL_SERVER_URL.rstrip("/")
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "http"
+    proto = proto.split(",")[0].strip()
+    if proto not in ("http", "https"):
+        proto = "http"
+    return f"{proto}://{hostname}:{PORT_TUNNEL}"
+
+
+def _extract_tunnel_port(endpoint_url: str, info: Optional[Dict[str, Any]] = None) -> Optional[int]:
+    if isinstance(info, dict) and info.get("tunnel_port"):
+        try:
+            return int(info["tunnel_port"])
+        except (TypeError, ValueError):
+            pass
+    if not endpoint_url:
+        return None
+    try:
+        parsed = urlparse(endpoint_url)
+        if parsed.port:
+            return int(parsed.port)
+    except Exception:
+        pass
+    m = re.search(r":(\d{2,5})(?:/|$)", endpoint_url)
+    return int(m.group(1)) if m else None
+
+
+def _allocate_tunnel_port(db: Session) -> int:
+    """Asigna el primer puerto remoto libre dentro del rango configurado para túneles Chisel."""
+    used_ports = set()
+    for dev in db.query(ManagedDevice).all():
+        if dev.connection_mode == "tunnel" or "manager-tunnel" in (dev.endpoint_url or ""):
+            p = _extract_tunnel_port(dev.endpoint_url, dev.device_info)
+            if p is not None:
+                used_ports.add(p)
+    for site in db.query(Site).all():
+        if site.connection_mode == "tunnel" or "manager-tunnel" in (site.endpoint_url or ""):
+            p = _extract_tunnel_port(site.endpoint_url, site.config)
+            if p is not None:
+                used_ports.add(p)
+
+    for port in range(TUNNEL_PORT_MIN, TUNNEL_PORT_MAX + 1):
+        if port not in used_ports:
+            return port
+
+    raise HTTPException(
+        status_code=507,
+        detail=f"No hay puertos disponibles para túneles Chisel en el rango {TUNNEL_PORT_MIN}-{TUNNEL_PORT_MAX}.",
+    )
 
 
 # ----------------------------------------------------------------------------
@@ -93,8 +161,10 @@ class ManagedDeviceCreatePayload(BaseModel):
 class DeviceEnrollPayload(BaseModel):
     token: str
     device_name: str
+    device_id: Optional[str] = None
     vendor: str = "fortigate"
     module_type: str = "manager_fortigate"
+    connection_mode: Optional[str] = "tunnel"
     endpoint_url: Optional[str] = ""
     description: Optional[str] = ""
     location: Optional[str] = ""
@@ -102,6 +172,7 @@ class DeviceEnrollPayload(BaseModel):
     fortigate_serial: Optional[str] = ""
     fortigate_version: Optional[str] = ""
     vdom: Optional[str] = "root"
+    local_target: Optional[str] = "api:8080"
 
 
 # ----------------------------------------------------------------------------
@@ -541,19 +612,27 @@ async def probe_device(device: ManagedDevice, db: Session) -> Dict[str, Any]:
                         device.fortigate_serial = system.get("serial", device.fortigate_serial)
                         device.fortigate_version = system.get("version", device.fortigate_version)
                         device.vdom = info.get("vdom", device.vdom)
-                        device.device_info = info
+                        merged_info = dict(device.device_info or {})
+                        merged_info.update(info)
+                        device.device_info = merged_info
                 except Exception:
                     pass
                 db.commit()
-                return {"device_id": device.device_id, "status": "online"}
+                return {"device_id": device.device_id, "status": "online", "connection_mode": device.connection_mode}
         except Exception as e:
             device.status = "offline"
             db.commit()
-            return {"device_id": device.device_id, "status": "offline", "error": str(e)}
+            prefix = "Túnel Chisel no disponible: " if device.connection_mode == "tunnel" else ""
+            return {
+                "device_id": device.device_id,
+                "status": "offline",
+                "connection_mode": device.connection_mode,
+                "error": f"{prefix}{e}",
+            }
 
     device.status = "offline"
     db.commit()
-    return {"device_id": device.device_id, "status": "offline"}
+    return {"device_id": device.device_id, "status": "offline", "connection_mode": device.connection_mode}
 
 
 @app.get("/api/devices")
@@ -569,6 +648,7 @@ async def list_devices(db: Session = Depends(get_db)):
             "location": d.location,
             "endpoint_url": d.endpoint_url,
             "connection_mode": d.connection_mode,
+            "tunnel_port": _extract_tunnel_port(d.endpoint_url, d.device_info) if d.connection_mode == "tunnel" else None,
             "status": d.status,
             "fortigate_host": d.fortigate_host,
             "fortigate_serial": d.fortigate_serial,
@@ -614,48 +694,115 @@ async def auto_enroll_device(request: Request, payload: DeviceEnrollPayload, db:
     if not token:
         raise HTTPException(status_code=403, detail="Token de enrolamiento no válido o inactivo.")
 
-    if token.max_uses > 0 and token.uses_count >= token.max_uses:
+    mode = (payload.connection_mode or "tunnel").strip().lower()
+    if mode not in ("tunnel", "direct"):
+        raise HTTPException(status_code=400, detail="connection_mode inválido. Use 'tunnel' o 'direct'.")
+
+    existing_device = None
+    if payload.device_id and payload.device_id.strip():
+        existing_device = db.query(ManagedDevice).filter(
+            ManagedDevice.device_id == payload.device_id.strip()
+        ).first()
+
+    if not existing_device and token.max_uses > 0 and token.uses_count >= token.max_uses:
         token.is_active = False
         db.commit()
         raise HTTPException(status_code=403, detail="El token ha alcanzado su límite de usos.")
 
-    dev_id = f"dev-{payload.vendor.lower()}-{secrets.token_hex(4)}"
-    client_host = request.client.host if request.client else "localhost"
-    endpoint = payload.endpoint_url.strip().rstrip("/") if payload.endpoint_url else f"http://{client_host}:8080"
+    tunnel_config: Optional[Dict[str, Any]] = None
+    tunnel_port: Optional[int] = None
 
-    device = ManagedDevice(
-        device_id=dev_id,
-        name=payload.device_name,
-        vendor=payload.vendor.lower(),
-        module_type=payload.module_type,
-        description=payload.description or f"Enrolado automáticamente con token: {token.label}",
-        location=payload.location or "",
-        endpoint_url=endpoint,
-        connection_mode="direct",
-        auth_token=payload.token.strip(),
-        fortigate_host=payload.fortigate_host or "",
-        fortigate_serial=payload.fortigate_serial or "",
-        fortigate_version=payload.fortigate_version or "",
-        vdom=payload.vdom or "root",
-        status="online",
-        last_seen=datetime.utcnow(),
-    )
-    db.add(device)
+    if mode == "tunnel":
+        if existing_device and existing_device.connection_mode == "tunnel":
+            tunnel_port = _extract_tunnel_port(existing_device.endpoint_url, existing_device.device_info)
+        if tunnel_port is None:
+            tunnel_port = _allocate_tunnel_port(db)
+        endpoint = f"http://manager-tunnel:{tunnel_port}"
+        local_target = (payload.local_target or "api:8080").strip()
+        chisel_server_url = _resolve_chisel_public_url(request)
+        tunnel_config = {
+            "enabled": True,
+            "server_url": chisel_server_url,
+            "auth": CHISEL_AUTH,
+            "remote_port": tunnel_port,
+            "local_target": local_target,
+            "remote_spec": f"R:0.0.0.0:{tunnel_port}:{local_target}",
+            "endpoint_url": endpoint,
+            "keepalive": "25s",
+        }
+    else:
+        client_host = request.client.host if request.client else "localhost"
+        endpoint = payload.endpoint_url.strip().rstrip("/") if payload.endpoint_url else f"http://{client_host}:8080"
 
-    token.uses_count += 1
-    if token.max_uses > 0 and token.uses_count >= token.max_uses:
-        token.is_active = False
+    if existing_device:
+        device = existing_device
+        device.name = payload.device_name
+        device.vendor = payload.vendor.lower()
+        device.module_type = payload.module_type
+        device.description = payload.description or device.description
+        device.location = payload.location or device.location
+        device.endpoint_url = endpoint
+        device.connection_mode = mode
+        device.auth_token = payload.token.strip()
+        device.fortigate_host = payload.fortigate_host or device.fortigate_host
+        device.fortigate_serial = payload.fortigate_serial or device.fortigate_serial
+        device.fortigate_version = payload.fortigate_version or device.fortigate_version
+        device.vdom = payload.vdom or device.vdom
+        merged_info = dict(device.device_info or {})
+        if tunnel_port is not None:
+            merged_info["tunnel_port"] = tunnel_port
+        else:
+            merged_info.pop("tunnel_port", None)
+        device.device_info = merged_info
+        if mode == "tunnel":
+            device.status = "offline"
+        db.commit()
+        db.refresh(device)
+    else:
+        dev_id = f"dev-{payload.vendor.lower()}-{secrets.token_hex(4)}"
+        initial_info = {"tunnel_port": tunnel_port} if tunnel_port is not None else {}
+        device = ManagedDevice(
+            device_id=dev_id,
+            name=payload.device_name,
+            vendor=payload.vendor.lower(),
+            module_type=payload.module_type,
+            description=payload.description or f"Enrolado automáticamente con token: {token.label}",
+            location=payload.location or "",
+            endpoint_url=endpoint,
+            connection_mode=mode,
+            auth_token=payload.token.strip(),
+            fortigate_host=payload.fortigate_host or "",
+            fortigate_serial=payload.fortigate_serial or "",
+            fortigate_version=payload.fortigate_version or "",
+            vdom=payload.vdom or "root",
+            device_info=initial_info,
+            status="offline" if mode == "tunnel" else "online",
+            last_seen=None if mode == "tunnel" else datetime.utcnow(),
+        )
+        db.add(device)
 
-    db.commit()
-    db.refresh(device)
-    await probe_device(device, db)
+        token.uses_count += 1
+        if token.max_uses > 0 and token.uses_count >= token.max_uses:
+            token.is_active = False
 
-    return {
+        db.commit()
+        db.refresh(device)
+
+    # En modo directo probamos de inmediato; en modo túnel el cliente Chisel aún va a levantar.
+    if mode == "direct":
+        await probe_device(device, db)
+
+    response_data: Dict[str, Any] = {
         "status": "enrolled",
         "device_id": device.device_id,
         "device_name": device.name,
+        "connection_mode": mode,
+        "endpoint_url": device.endpoint_url,
         "manager_url": "/devices",
     }
+    if tunnel_config:
+        response_data["tunnel"] = tunnel_config
+    return response_data
 
 
 @app.post("/api/devices/{device_id}/ping")
