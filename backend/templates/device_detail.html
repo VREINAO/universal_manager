@@ -86,6 +86,66 @@
                         </span>
                         <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts.routes ?? 0"></span>
                     </button>
+                    <button @click="selectTab('dns')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'dns' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-globe w-3.5 text-center"></i>
+                            DNS
+                        </span>
+                    </button>
+                    <button @click="selectTab('sdwan')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'sdwan' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-diagram-project w-3.5 text-center"></i>
+                            SD-WAN
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts.sdwan ?? 0"></span>
+                    </button>
+                    <button @click="selectTab('policy-routes')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'policy-routes' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-signs-post w-3.5 text-center"></i>
+                            Policy Routes
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts['policy-routes'] ?? 0"></span>
+                    </button>
+                    <button @click="selectTab('ospf')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'ospf' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-circle-nodes w-3.5 text-center"></i>
+                            OSPF
+                        </span>
+                    </button>
+                    <button @click="selectTab('bgp')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'bgp' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-share-nodes w-3.5 text-center"></i>
+                            BGP
+                        </span>
+                    </button>
+                    <button @click="selectTab('routing-objects')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'routing-objects' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-cubes w-3.5 text-center"></i>
+                            Routing Objects
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts['routing-objects'] ?? 0"></span>
+                    </button>
+                    <button @click="selectTab('diagnostics')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'diagnostics' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-stethoscope w-3.5 text-center"></i>
+                            Diagnostics
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts.diagnostics ?? 0"></span>
+                    </button>
                 </div>
             </div>
 
@@ -125,6 +185,64 @@
                             Services
                         </span>
                         <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts.services ?? 0"></span>
+                    </button>
+                    <button @click="selectTab('local-in-policies')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'local-in-policies' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-right-to-bracket w-3.5 text-center"></i>
+                            Local-In Policy
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts['local-in-policies'] ?? 0"></span>
+                    </button>
+                    <button @click="selectTab('dos-policies')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'dos-policies' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-shield-virus w-3.5 text-center"></i>
+                            DoS Policy
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts['dos-policies'] ?? 0"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Security Profiles Group -->
+            <div class="space-y-1">
+                <button @click="groups.security = !groups.security" class="w-full flex items-center justify-between px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-200">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-user-shield text-slate-500 w-3.5 text-center"></i>
+                        Security Profiles
+                    </span>
+                    <i class="fa-solid fa-chevron-down text-[10px] transition-transform" :class="groups.security ? '' : '-rotate-90'"></i>
+                </button>
+                <div x-show="groups.security" class="space-y-1 pl-2">
+                    <button @click="selectTab('webfilter')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'webfilter' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-filter w-3.5 text-center"></i>
+                            Web Filter
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts.webfilter ?? 0"></span>
+                    </button>
+                    <button @click="selectTab('app-control')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'app-control' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-cubes-stacked w-3.5 text-center"></i>
+                            Application Control
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts['app-control'] ?? 0"></span>
+                    </button>
+                    <button @click="selectTab('ssl-ssh')"
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition"
+                            :class="activeTab === 'ssl-ssh' ? 'bg-red-500/15 text-red-300 border border-red-500/30 font-semibold' : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-lock w-3.5 text-center"></i>
+                            SSL/SSH Inspection
+                        </span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-300" x-text="counts['ssl-ssh'] ?? 0"></span>
                     </button>
                 </div>
             </div>
@@ -417,6 +535,565 @@
                     </table>
                 </div>
 
+                <!-- 7. Network -> DNS -->
+                <div x-show="activeTab === 'dns'" class="space-y-4">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Primary DNS</div>
+                            <div class="text-sm font-mono font-semibold text-sky-300 mt-1" x-text="dns.config?.primary || '-'"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Secondary DNS</div>
+                            <div class="text-sm font-mono font-semibold text-sky-300 mt-1" x-text="dns.config?.secondary || '-'"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Protocol</div>
+                            <div class="text-sm font-semibold text-white mt-1 uppercase" x-text="dns.config?.protocol || 'cleartext'"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Local Domain</div>
+                            <div class="text-sm font-mono text-slate-200 mt-1" x-text="(dns.config?.domain || []).join(', ') || '-'"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">Local DNS Databases</div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">Domain</th>
+                                    <th class="px-4 py-2">Type</th>
+                                    <th class="px-4 py-2">View</th>
+                                    <th class="px-4 py-2">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!(dns.databases || []).length">
+                                    <tr><td colspan="4" class="px-4 py-4 text-center text-slate-500">Sin bases de datos DNS locales configuradas.</td></tr>
+                                </template>
+                                <template x-for="dbItem in (dns.databases || [])" :key="dbItem.name || dbItem.domain">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5 font-mono text-white" x-text="dbItem.domain || dbItem.name"></td>
+                                        <td class="px-4 py-2.5 text-slate-300" x-text="dbItem.type || '-'"></td>
+                                        <td class="px-4 py-2.5 text-slate-400" x-text="dbItem.view || '-'"></td>
+                                        <td class="px-4 py-2.5 text-emerald-300" x-text="dbItem.status || 'enable'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 8. Network -> SD-WAN -->
+                <div x-show="activeTab === 'sdwan'" class="space-y-4">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">SD-WAN Status</div>
+                            <div class="text-sm font-semibold mt-1 uppercase" :class="sdwan.config?.status === 'enable' ? 'text-emerald-400' : 'text-slate-400'" x-text="sdwan.config?.status || 'disable'"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Load Balance Mode</div>
+                            <div class="text-xs font-mono text-white mt-1" x-text="sdwan.config?.['load-balance-mode'] || '-'"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Members</div>
+                            <div class="text-sm font-bold text-sky-400 mt-1" x-text="(sdwan.members_status || sdwan.config?.members || []).length"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">SD-WAN Rules</div>
+                            <div class="text-sm font-bold text-amber-400 mt-1" x-text="(sdwan.config?.service || []).length"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">SD-WAN Members (Live Status)</div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">Interface</th>
+                                    <th class="px-4 py-2">Link</th>
+                                    <th class="px-4 py-2">Sessions</th>
+                                    <th class="px-4 py-2">TX Bandwidth</th>
+                                    <th class="px-4 py-2">RX Bandwidth</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!(sdwan.members_status || []).length">
+                                    <tr><td colspan="5" class="px-4 py-4 text-center text-slate-500">Sin miembros SD-WAN activos.</td></tr>
+                                </template>
+                                <template x-for="m in (sdwan.members_status || [])" :key="m.interface || m.seq">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5 font-mono text-white" x-text="formatInterface(m.interface)"></td>
+                                        <td class="px-4 py-2.5">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase"
+                                                  :class="m.link === 'up' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'"
+                                                  x-text="m.link || '-'"></span>
+                                        </td>
+                                        <td class="px-4 py-2.5 font-mono text-slate-300" x-text="m.session ?? 0"></td>
+                                        <td class="px-4 py-2.5 font-mono text-sky-300" x-text="m.tx_bandwidth ?? 0"></td>
+                                        <td class="px-4 py-2.5 font-mono text-indigo-300" x-text="m.rx_bandwidth ?? 0"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">Performance SLA / Health Checks</div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">Health Check</th>
+                                    <th class="px-4 py-2">Interface</th>
+                                    <th class="px-4 py-2">Status</th>
+                                    <th class="px-4 py-2">Latency (ms)</th>
+                                    <th class="px-4 py-2">Jitter (ms)</th>
+                                    <th class="px-4 py-2">Packet Loss</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!sdwanHealthRows().length">
+                                    <tr><td colspan="6" class="px-4 py-4 text-center text-slate-500">Sin health-checks SD-WAN reportados.</td></tr>
+                                </template>
+                                <template x-for="h in sdwanHealthRows()" :key="h.key">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5 font-semibold text-white" x-text="h.sla"></td>
+                                        <td class="px-4 py-2.5 font-mono text-slate-300" x-text="formatInterface(h.intf)"></td>
+                                        <td class="px-4 py-2.5">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase"
+                                                  :class="h.status === 'up' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'"
+                                                  x-text="h.status"></span>
+                                        </td>
+                                        <td class="px-4 py-2.5 font-mono text-sky-300" x-text="h.latency"></td>
+                                        <td class="px-4 py-2.5 font-mono text-slate-300" x-text="h.jitter"></td>
+                                        <td class="px-4 py-2.5 font-mono text-amber-300" x-text="h.packet_loss + '%'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 9. Network -> Policy Routes -->
+                <div x-show="activeTab === 'policy-routes'" class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-4 py-2.5">Seq</th>
+                                <th class="px-4 py-2.5">Incoming</th>
+                                <th class="px-4 py-2.5">Source</th>
+                                <th class="px-4 py-2.5">Destination</th>
+                                <th class="px-4 py-2.5">Gateway</th>
+                                <th class="px-4 py-2.5">Outgoing</th>
+                                <th class="px-4 py-2.5">Status</th>
+                                <th class="px-4 py-2.5">Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/70">
+                            <template x-if="!filtered(policyRoutes).length">
+                                <tr><td colspan="8" class="px-4 py-5 text-center text-slate-500">Sin Policy Routes configuradas.</td></tr>
+                            </template>
+                            <template x-for="pr in filtered(policyRoutes)" :key="pr['seq-num']">
+                                <tr class="hover:bg-slate-800/40">
+                                    <td class="px-4 py-2.5 font-mono text-slate-400" x-text="pr['seq-num']"></td>
+                                    <td class="px-4 py-2.5 text-slate-200" x-text="asList(pr['input-device']).join(', ') || 'any'"></td>
+                                    <td class="px-4 py-2.5 font-mono text-sky-300" x-text="asList(pr.src).join(', ') || 'all'"></td>
+                                    <td class="px-4 py-2.5 font-mono text-indigo-300" x-text="asList(pr.dst).join(', ') || 'all'"></td>
+                                    <td class="px-4 py-2.5 font-mono text-white" x-text="pr.gateway || '-'"></td>
+                                    <td class="px-4 py-2.5 text-slate-300" x-text="pr['output-device'] || '-'"></td>
+                                    <td class="px-4 py-2.5">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase"
+                                              :class="pr.status === 'enable' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'"
+                                              x-text="pr.status || 'enable'"></span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-slate-400" x-text="pr.comments || '-'"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 10. Network -> OSPF -->
+                <div x-show="activeTab === 'ospf'" class="space-y-4">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Router ID</div>
+                            <div class="text-sm font-mono font-semibold text-white mt-1" x-text="ospf.config?.['router-id'] || '0.0.0.0'"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">ABR Type</div>
+                            <div class="text-sm font-semibold text-sky-300 mt-1 uppercase" x-text="ospf.config?.['abr-type'] || '-'"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Networks</div>
+                            <div class="text-sm font-bold text-indigo-400 mt-1" x-text="(ospf.config?.network || []).length"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Active Neighbors</div>
+                            <div class="text-sm font-bold text-emerald-400 mt-1" x-text="(ospf.neighbors || []).length"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">OSPF Networks</div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">ID</th>
+                                    <th class="px-4 py-2">Prefix</th>
+                                    <th class="px-4 py-2">Area</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!(ospf.config?.network || []).length">
+                                    <tr><td colspan="3" class="px-4 py-4 text-center text-slate-500">Sin redes OSPF configuradas.</td></tr>
+                                </template>
+                                <template x-for="n in (ospf.config?.network || [])" :key="n.id">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5 font-mono text-slate-400" x-text="n.id"></td>
+                                        <td class="px-4 py-2.5 font-mono text-white" x-text="n.prefix"></td>
+                                        <td class="px-4 py-2.5 font-mono text-sky-300" x-text="n.area"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 11. Network -> BGP -->
+                <div x-show="activeTab === 'bgp'" class="space-y-4">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Local AS</div>
+                            <div class="text-sm font-mono font-bold text-amber-300 mt-1" x-text="bgp.config?.as || 0"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Router ID</div>
+                            <div class="text-sm font-mono font-semibold text-white mt-1" x-text="bgp.config?.['router-id'] || '0.0.0.0'"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Configured Peers</div>
+                            <div class="text-sm font-bold text-sky-400 mt-1" x-text="(bgp.config?.neighbor || []).length"></div>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="text-[11px] text-slate-400">Live Neighbors</div>
+                            <div class="text-sm font-bold text-emerald-400 mt-1" x-text="(bgp.neighbors || []).length"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">BGP Configured Neighbors</div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">Neighbor IP</th>
+                                    <th class="px-4 py-2">Remote AS</th>
+                                    <th class="px-4 py-2">Interface</th>
+                                    <th class="px-4 py-2">Description</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!(bgp.config?.neighbor || []).length">
+                                    <tr><td colspan="4" class="px-4 py-4 text-center text-slate-500">Sin vecinos BGP configurados.</td></tr>
+                                </template>
+                                <template x-for="peer in (bgp.config?.neighbor || [])" :key="peer.ip">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5 font-mono text-white" x-text="peer.ip"></td>
+                                        <td class="px-4 py-2.5 font-mono text-amber-300" x-text="peer['remote-as'] ?? '-'"></td>
+                                        <td class="px-4 py-2.5 text-slate-300" x-text="peer.interface || '-'"></td>
+                                        <td class="px-4 py-2.5 text-slate-400" x-text="peer.description || '-'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 12. Network -> Routing Objects -->
+                <div x-show="activeTab === 'routing-objects'" class="space-y-4">
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">
+                            Prefix Lists (<span x-text="(routingObjects.prefix_lists || []).length"></span>)
+                        </div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">Name</th>
+                                    <th class="px-4 py-2">Rules</th>
+                                    <th class="px-4 py-2">Entries</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!(routingObjects.prefix_lists || []).length">
+                                    <tr><td colspan="3" class="px-4 py-4 text-center text-slate-500">Sin Prefix Lists.</td></tr>
+                                </template>
+                                <template x-for="pl in (routingObjects.prefix_lists || [])" :key="pl.name">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5 font-semibold text-white" x-text="pl.name"></td>
+                                        <td class="px-4 py-2.5 font-mono text-sky-300" x-text="(pl.rule || []).length"></td>
+                                        <td class="px-4 py-2.5 font-mono text-slate-300" x-text="(pl.rule || []).map(r => (r.action || '') + ' ' + (r.prefix || '')).join(', ') || '-'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">
+                            Access Lists (<span x-text="(routingObjects.access_lists || []).length"></span>) &amp; Route Maps (<span x-text="(routingObjects.route_maps || []).length"></span>)
+                        </div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">Type</th>
+                                    <th class="px-4 py-2">Name</th>
+                                    <th class="px-4 py-2">Rules</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!(routingObjects.access_lists || []).length && !(routingObjects.route_maps || []).length">
+                                    <tr><td colspan="3" class="px-4 py-4 text-center text-slate-500">Sin Access Lists ni Route Maps.</td></tr>
+                                </template>
+                                <template x-for="al in (routingObjects.access_lists || [])" :key="'acl-' + al.name">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5 text-amber-300 font-semibold">Access List</td>
+                                        <td class="px-4 py-2.5 font-semibold text-white" x-text="al.name"></td>
+                                        <td class="px-4 py-2.5 font-mono text-slate-300" x-text="(al.rule || []).length"></td>
+                                    </tr>
+                                </template>
+                                <template x-for="rm in (routingObjects.route_maps || [])" :key="'rm-' + rm.name">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5 text-indigo-300 font-semibold">Route Map</td>
+                                        <td class="px-4 py-2.5 font-semibold text-white" x-text="rm.name"></td>
+                                        <td class="px-4 py-2.5 font-mono text-slate-300" x-text="(rm.rule || []).length"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 13. Network -> Diagnostics -->
+                <div x-show="activeTab === 'diagnostics'" class="space-y-4">
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">
+                            Active IPv4 Routing Table (RIB / Monitor)
+                        </div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">Type</th>
+                                    <th class="px-4 py-2">Network (CIDR)</th>
+                                    <th class="px-4 py-2">Gateway</th>
+                                    <th class="px-4 py-2">Interface</th>
+                                    <th class="px-4 py-2">Distance</th>
+                                    <th class="px-4 py-2">Metric</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!filtered(diagnostics.routing_table || []).length">
+                                    <tr><td colspan="6" class="px-4 py-4 text-center text-slate-500">Sin rutas activas reportadas.</td></tr>
+                                </template>
+                                <template x-for="(rt, idx) in filtered(diagnostics.routing_table || [])" :key="idx">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-slate-800 text-sky-300" x-text="rt.type || '-'"></span>
+                                        </td>
+                                        <td class="px-4 py-2.5 font-mono text-white" x-text="rt.ip_mask || '-'"></td>
+                                        <td class="px-4 py-2.5 font-mono text-sky-300" x-text="rt.gateway || '0.0.0.0'"></td>
+                                        <td class="px-4 py-2.5 text-slate-300" x-text="formatInterface(rt.interface)"></td>
+                                        <td class="px-4 py-2.5 font-mono text-slate-400" x-text="rt.distance ?? 0"></td>
+                                        <td class="px-4 py-2.5 font-mono text-slate-400" x-text="rt.metric ?? 0"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">
+                            ARP Table (<span x-text="filtered(diagnostics.arp_table || []).length"></span>)
+                        </div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">IP Address</th>
+                                    <th class="px-4 py-2">MAC Address</th>
+                                    <th class="px-4 py-2">Interface</th>
+                                    <th class="px-4 py-2">Age (min)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!filtered(diagnostics.arp_table || []).length">
+                                    <tr><td colspan="4" class="px-4 py-4 text-center text-slate-500">Sin entradas ARP reportadas.</td></tr>
+                                </template>
+                                <template x-for="(arp, idx) in filtered(diagnostics.arp_table || [])" :key="idx">
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="px-4 py-2.5 font-mono text-white" x-text="arp.ip || '-'"></td>
+                                        <td class="px-4 py-2.5 font-mono text-sky-300" x-text="arp.mac || '-'"></td>
+                                        <td class="px-4 py-2.5 text-slate-300" x-text="formatInterface(arp.interface)"></td>
+                                        <td class="px-4 py-2.5 font-mono text-slate-400" x-text="arp.age ?? '-'"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 14. Policy & Objects -> Local-In Policy -->
+                <div x-show="activeTab === 'local-in-policies'" class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-4 py-2.5">ID</th>
+                                <th class="px-4 py-2.5">Interface</th>
+                                <th class="px-4 py-2.5">Source</th>
+                                <th class="px-4 py-2.5">Destination</th>
+                                <th class="px-4 py-2.5">Service</th>
+                                <th class="px-4 py-2.5">Action</th>
+                                <th class="px-4 py-2.5">Status</th>
+                                <th class="px-4 py-2.5">Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/70">
+                            <template x-if="!filtered(localInPolicies).length">
+                                <tr><td colspan="8" class="px-4 py-5 text-center text-slate-500">Sin Local-In Policies configuradas.</td></tr>
+                            </template>
+                            <template x-for="lp in filtered(localInPolicies)" :key="lp.policyid">
+                                <tr class="hover:bg-slate-800/40">
+                                    <td class="px-4 py-2.5 font-mono text-slate-400" x-text="lp.policyid"></td>
+                                    <td class="px-4 py-2.5 text-slate-200" x-text="asList(lp.intf).map(n => formatInterface(n)).join(', ') || 'any'"></td>
+                                    <td class="px-4 py-2.5 font-mono text-sky-300" x-text="asList(lp.srcaddr).join(', ') || 'all'"></td>
+                                    <td class="px-4 py-2.5 font-mono text-indigo-300" x-text="asList(lp.dstaddr).join(', ') || 'all'"></td>
+                                    <td class="px-4 py-2.5 text-slate-300" x-text="asList(lp.service).join(', ') || 'ALL'"></td>
+                                    <td class="px-4 py-2.5">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase"
+                                              :class="lp.action === 'accept' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'"
+                                              x-text="lp.action || 'deny'"></span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-slate-300" x-text="lp.status || 'enable'"></td>
+                                    <td class="px-4 py-2.5 text-slate-400" x-text="lp.comments || '-'"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 15. Policy & Objects -> DoS Policy -->
+                <div x-show="activeTab === 'dos-policies'" class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-4 py-2.5">ID</th>
+                                <th class="px-4 py-2.5">Interface</th>
+                                <th class="px-4 py-2.5">Source</th>
+                                <th class="px-4 py-2.5">Destination</th>
+                                <th class="px-4 py-2.5">Service</th>
+                                <th class="px-4 py-2.5">Status</th>
+                                <th class="px-4 py-2.5">Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/70">
+                            <template x-if="!filtered(dosPolicies).length">
+                                <tr><td colspan="7" class="px-4 py-5 text-center text-slate-500">Sin DoS Policies configuradas.</td></tr>
+                            </template>
+                            <template x-for="dp in filtered(dosPolicies)" :key="dp.policyid">
+                                <tr class="hover:bg-slate-800/40">
+                                    <td class="px-4 py-2.5 font-mono text-slate-400" x-text="dp.policyid"></td>
+                                    <td class="px-4 py-2.5 text-slate-200" x-text="formatInterface(dp.interface)"></td>
+                                    <td class="px-4 py-2.5 font-mono text-sky-300" x-text="asList(dp.srcaddr).join(', ') || 'all'"></td>
+                                    <td class="px-4 py-2.5 font-mono text-indigo-300" x-text="asList(dp.dstaddr).join(', ') || 'all'"></td>
+                                    <td class="px-4 py-2.5 text-slate-300" x-text="asList(dp.service).join(', ') || 'ALL'"></td>
+                                    <td class="px-4 py-2.5">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase"
+                                              :class="dp.status === 'enable' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'"
+                                              x-text="dp.status || 'enable'"></span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-slate-400" x-text="dp.comments || '-'"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 16. Security Profiles -> Web Filter -->
+                <div x-show="activeTab === 'webfilter'" class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-4 py-2.5">Name</th>
+                                <th class="px-4 py-2.5">Feature Set</th>
+                                <th class="px-4 py-2.5">Options</th>
+                                <th class="px-4 py-2.5">Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/70">
+                            <template x-if="!filtered(webfilterProfiles).length">
+                                <tr><td colspan="4" class="px-4 py-5 text-center text-slate-500">Sin perfiles Web Filter.</td></tr>
+                            </template>
+                            <template x-for="wf in filtered(webfilterProfiles)" :key="wf.name">
+                                <tr class="hover:bg-slate-800/40">
+                                    <td class="px-4 py-2.5 font-semibold text-white" x-text="wf.name"></td>
+                                    <td class="px-4 py-2.5 font-mono text-sky-300" x-text="wf['feature-set'] || 'flow'"></td>
+                                    <td class="px-4 py-2.5 font-mono text-slate-300" x-text="wf.options || '-'"></td>
+                                    <td class="px-4 py-2.5 text-slate-400" x-text="wf.comment || '-'"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 17. Security Profiles -> Application Control -->
+                <div x-show="activeTab === 'app-control'" class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-4 py-2.5">Name</th>
+                                <th class="px-4 py-2.5">Other App Action</th>
+                                <th class="px-4 py-2.5">Other App Log</th>
+                                <th class="px-4 py-2.5">Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/70">
+                            <template x-if="!filtered(appControlLists).length">
+                                <tr><td colspan="4" class="px-4 py-5 text-center text-slate-500">Sin perfiles Application Control.</td></tr>
+                            </template>
+                            <template x-for="ac in filtered(appControlLists)" :key="ac.name">
+                                <tr class="hover:bg-slate-800/40">
+                                    <td class="px-4 py-2.5 font-semibold text-white" x-text="ac.name"></td>
+                                    <td class="px-4 py-2.5 font-mono text-sky-300" x-text="ac['other-application-action'] || 'pass'"></td>
+                                    <td class="px-4 py-2.5 font-mono text-slate-300" x-text="ac['other-application-log'] || 'disable'"></td>
+                                    <td class="px-4 py-2.5 text-slate-400" x-text="ac.comment || '-'"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 18. Security Profiles -> SSL/SSH Inspection -->
+                <div x-show="activeTab === 'ssl-ssh'" class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                            <tr>
+                                <th class="px-4 py-2.5">Name</th>
+                                <th class="px-4 py-2.5">Inspection Mode</th>
+                                <th class="px-4 py-2.5">HTTPS Ports</th>
+                                <th class="px-4 py-2.5">Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/70">
+                            <template x-if="!filtered(sslSshProfiles).length">
+                                <tr><td colspan="4" class="px-4 py-5 text-center text-slate-500">Sin perfiles SSL/SSH Inspection.</td></tr>
+                            </template>
+                            <template x-for="sp in filtered(sslSshProfiles)" :key="sp.name">
+                                <tr class="hover:bg-slate-800/40">
+                                    <td class="px-4 py-2.5 font-semibold text-white" x-text="sp.name"></td>
+                                    <td class="px-4 py-2.5 font-mono text-amber-300" x-text="sp.ssl?.['inspect-all'] || sp.https?.status || '-'"></td>
+                                    <td class="px-4 py-2.5 font-mono text-slate-300" x-text="sp.https?.ports || '443'"></td>
+                                    <td class="px-4 py-2.5 text-slate-400" x-text="sp.comment || '-'"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
             </div>
         </section>
     </div>
@@ -430,7 +1107,7 @@ function deviceDetail(deviceId) {
         search: '',
         loading: false,
         error: '',
-        groups: { network: true, policy: true },
+        groups: { network: true, policy: true, security: true },
         collapsedPolicyGroups: {},
         overview: {},
         policies: [],
@@ -438,6 +1115,18 @@ function deviceDetail(deviceId) {
         addresses: [],
         services: [],
         routes: [],
+        dns: {},
+        sdwan: {},
+        policyRoutes: [],
+        ospf: {},
+        bgp: {},
+        routingObjects: {},
+        diagnostics: {},
+        localInPolicies: [],
+        dosPolicies: [],
+        webfilterProfiles: [],
+        appControlLists: [],
+        sslSshProfiles: [],
         counts: {},
         async init() {
             await this.loadAll();
@@ -451,9 +1140,21 @@ function deviceDetail(deviceId) {
                 dashboard: { group: 'FortiGate', title: 'Dashboard' },
                 interfaces: { group: 'Network', title: 'Interfaces' },
                 routes: { group: 'Network', title: 'Static Routes' },
+                dns: { group: 'Network', title: 'DNS' },
+                sdwan: { group: 'Network', title: 'SD-WAN' },
+                'policy-routes': { group: 'Network', title: 'Policy Routes' },
+                ospf: { group: 'Network', title: 'OSPF' },
+                bgp: { group: 'Network', title: 'BGP' },
+                'routing-objects': { group: 'Network', title: 'Routing Objects' },
+                diagnostics: { group: 'Network', title: 'Diagnostics' },
                 policies: { group: 'Policy & Objects', title: 'Firewall Policy' },
                 addresses: { group: 'Policy & Objects', title: 'Addresses' },
                 services: { group: 'Policy & Objects', title: 'Services' },
+                'local-in-policies': { group: 'Policy & Objects', title: 'Local-In Policy' },
+                'dos-policies': { group: 'Policy & Objects', title: 'DoS Policy' },
+                webfilter: { group: 'Security Profiles', title: 'Web Filter' },
+                'app-control': { group: 'Security Profiles', title: 'Application Control' },
+                'ssl-ssh': { group: 'Security Profiles', title: 'SSL/SSH Inspection' },
             };
             return map[this.activeTab] || { group: 'FortiGate', title: this.activeTab };
         },
@@ -464,8 +1165,36 @@ function deviceDetail(deviceId) {
                 addresses: this.filtered(this.addresses).length,
                 services: this.filtered(this.services).length,
                 routes: this.filtered(this.routes).length,
+                sdwan: (this.sdwan.members_status || []).length,
+                'policy-routes': this.filtered(this.policyRoutes).length,
+                'routing-objects': ((this.routingObjects.prefix_lists || []).length + (this.routingObjects.route_maps || []).length + (this.routingObjects.access_lists || []).length),
+                diagnostics: this.filtered(this.diagnostics.routing_table || []).length,
+                'local-in-policies': this.filtered(this.localInPolicies).length,
+                'dos-policies': this.filtered(this.dosPolicies).length,
+                webfilter: this.filtered(this.webfilterProfiles).length,
+                'app-control': this.filtered(this.appControlLists).length,
+                'ssl-ssh': this.filtered(this.sslSshProfiles).length,
             };
             return lists[this.activeTab] ?? 0;
+        },
+        sdwanHealthRows() {
+            const hc = this.sdwan.health_checks || {};
+            const rows = [];
+            for (const [sla, intfs] of Object.entries(hc)) {
+                if (!intfs || typeof intfs !== 'object') continue;
+                for (const [intf, stats] of Object.entries(intfs)) {
+                    rows.push({
+                        key: `${sla}-${intf}`,
+                        sla,
+                        intf,
+                        status: stats?.status || 'unknown',
+                        latency: stats?.latency ?? '-',
+                        jitter: stats?.jitter ?? '-',
+                        packet_loss: stats?.packet_loss ?? 0,
+                    });
+                }
+            }
+            return rows;
         },
         async fetchSection(section) {
             const r = await fetch(`/api/devices/${this.deviceId}/fortigate/${section}`);
@@ -479,13 +1208,25 @@ function deviceDetail(deviceId) {
             this.loading = true;
             this.error = '';
             try {
-                const [ov, pol, intf, addr, svc, rt] = await Promise.all([
+                const [ov, pol, intf, addr, svc, rt, dnsRes, sdwanRes, prRes, ospfRes, bgpRes, roRes, diagRes, lipRes, dosRes, wfRes, acRes, sslRes] = await Promise.all([
                     this.fetchSection('overview'),
                     this.fetchSection('policies'),
                     this.fetchSection('interfaces'),
                     this.fetchSection('addresses'),
                     this.fetchSection('services'),
                     this.fetchSection('routes'),
+                    this.fetchSection('dns').catch(() => ({})),
+                    this.fetchSection('sdwan').catch(() => ({})),
+                    this.fetchSection('policy-routes').catch(() => ({ items: [] })),
+                    this.fetchSection('ospf').catch(() => ({})),
+                    this.fetchSection('bgp').catch(() => ({})),
+                    this.fetchSection('routing-objects').catch(() => ({})),
+                    this.fetchSection('diagnostics').catch(() => ({})),
+                    this.fetchSection('local-in-policies').catch(() => ({ items: [] })),
+                    this.fetchSection('dos-policies').catch(() => ({ items: [] })),
+                    this.fetchSection('webfilter').catch(() => ({ items: [] })),
+                    this.fetchSection('app-control').catch(() => ({ items: [] })),
+                    this.fetchSection('ssl-ssh').catch(() => ({ items: [] })),
                 ]);
                 this.overview = ov;
                 this.policies = pol.items || [];
@@ -493,12 +1234,33 @@ function deviceDetail(deviceId) {
                 this.addresses = addr.items || [];
                 this.services = svc.items || [];
                 this.routes = rt.items || [];
+                this.dns = dnsRes || {};
+                this.sdwan = sdwanRes || {};
+                this.policyRoutes = prRes.items || [];
+                this.ospf = ospfRes || {};
+                this.bgp = bgpRes || {};
+                this.routingObjects = roRes || {};
+                this.diagnostics = diagRes || {};
+                this.localInPolicies = lipRes.items || [];
+                this.dosPolicies = dosRes.items || [];
+                this.webfilterProfiles = wfRes.items || [];
+                this.appControlLists = acRes.items || [];
+                this.sslSshProfiles = sslRes.items || [];
                 this.counts = {
                     policies: this.policies.length,
                     interfaces: this.interfaces.length,
                     addresses: this.addresses.length,
                     services: this.services.length,
                     routes: this.routes.length,
+                    sdwan: (this.sdwan.members_status || []).length,
+                    'policy-routes': this.policyRoutes.length,
+                    'routing-objects': (this.routingObjects.prefix_lists || []).length + (this.routingObjects.route_maps || []).length + (this.routingObjects.access_lists || []).length,
+                    diagnostics: (this.diagnostics.routing_table || []).length,
+                    'local-in-policies': this.localInPolicies.length,
+                    'dos-policies': this.dosPolicies.length,
+                    webfilter: this.webfilterProfiles.length,
+                    'app-control': this.appControlLists.length,
+                    'ssl-ssh': this.sslSshProfiles.length,
                 };
             } catch (e) {
                 this.error = e.message;

@@ -591,7 +591,26 @@ async def auto_enroll_site(request: Request, payload: AutoEnrollPayload, db: Ses
 # ----------------------------------------------------------------------------
 # Manager Devices (Módulos de Administración de Dispositivos)
 # ----------------------------------------------------------------------------
-ALLOWED_FORTIGATE_SECTIONS = {"overview", "policies", "interfaces", "addresses", "services", "routes"}
+ALLOWED_FORTIGATE_SECTIONS = {
+    "overview",
+    "policies",
+    "interfaces",
+    "addresses",
+    "services",
+    "routes",
+    "dns",
+    "sdwan",
+    "policy-routes",
+    "ospf",
+    "bgp",
+    "routing-objects",
+    "diagnostics",
+    "local-in-policies",
+    "dos-policies",
+    "webfilter",
+    "app-control",
+    "ssl-ssh",
+}
 
 
 async def probe_device(device: ManagedDevice, db: Session) -> Dict[str, Any]:
