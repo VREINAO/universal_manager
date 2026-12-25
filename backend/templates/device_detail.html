@@ -1514,7 +1514,11 @@ function deviceDetail(deviceId) {
                 }
                 groupsMap.get(key).items.push(p);
             }
-            return Array.from(groupsMap.values());
+            return Array.from(groupsMap.values()).sort((a, b) => {
+                const srcCmp = a.src.localeCompare(b.src, undefined, { sensitivity: 'base', numeric: true });
+                if (srcCmp !== 0) return srcCmp;
+                return a.dst.localeCompare(b.dst, undefined, { sensitivity: 'base', numeric: true });
+            });
         },
         isPolicyGroupOpen(key) {
             return !this.collapsedPolicyGroups[key];
