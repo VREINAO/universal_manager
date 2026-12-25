@@ -359,10 +359,16 @@
                                     </thead>
                                     <tbody class="divide-y divide-slate-800/70">
                                         <template x-for="p in grp.items" :key="p.policyid">
-                                            <tr class="hover:bg-slate-800/40" :class="p.status === 'disable' ? 'opacity-50' : ''">
+                                            <tr @click="openPolicyDetail(p)"
+                                                title="Click para ver detalle de la política"
+                                                class="hover:bg-slate-800/60 cursor-pointer transition-colors"
+                                                :class="p.status === 'disable' ? 'opacity-50' : ''">
                                                 <td class="px-3 py-2.5 font-mono text-slate-400" x-text="p.policyid"></td>
                                                 <td class="px-3 py-2.5 font-semibold text-white">
-                                                    <span x-text="p.name || ('Policy #' + p.policyid)"></span>
+                                                    <span class="inline-flex items-center gap-1.5">
+                                                        <span x-text="p.name || ('Policy #' + p.policyid)"></span>
+                                                        <i class="fa-regular fa-eye text-[10px] text-slate-500"></i>
+                                                    </span>
                                                     <span x-show="p.status === 'disable'" class="ml-1 text-[10px] text-slate-500">(disabled)</span>
                                                 </td>
                                                 <td class="px-3 py-2.5">
@@ -405,6 +411,210 @@
                             </div>
                         </div>
                     </template>
+
+                    <!-- Policy Detail Modal (within Firewall Policy section) -->
+                    <div x-show="selectedPolicy"
+                         x-cloak
+                         @keydown.escape.window="closePolicyDetail()"
+                         @click.self="closePolicyDetail()"
+                         class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+                        <div class="bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden" @click.stop>
+                            <!-- Modal Header -->
+                            <div class="px-5 py-4 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-4">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 font-mono text-xs text-slate-300" x-text="'#' + (selectedPolicy?.policyid ?? '')"></span>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h3 class="text-sm font-bold text-white truncate" x-text="selectedPolicy?.name || ('Policy #' + (selectedPolicy?.policyid ?? ''))"></h3>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+                                                  :class="selectedPolicy?.action === 'accept' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/15 text-red-300 border border-red-500/30'"
+                                                  x-text="selectedPolicy?.action || '-'"></span>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase"
+                                                  :class="selectedPolicy?.status === 'disable' ? 'bg-slate-800 text-slate-400 border border-slate-700' : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'"
+                                                  x-text="selectedPolicy?.status || 'enable'"></span>
+                                        </div>
+                                        <div class="text-[11px] font-mono text-slate-500 truncate mt-0.5" x-text="selectedPolicy?.uuid ? ('UUID: ' + selectedPolicy.uuid) : ''"></div>
+                                    </div>
+                                </div>
+                                <button @click="closePolicyDetail()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+
+                            <!-- Modal Body -->
+                            <div class="p-5 overflow-y-auto space-y-4 text-xs" x-show="selectedPolicy">
+                                <!-- 1. General & Traffic Matching -->
+                                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+                                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                                        <i class="fa-solid fa-arrows-left-right text-sky-400"></i> Interfaces &amp; Traffic Matching
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div>
+                                            <div class="text-[11px] text-slate-500 mb-1">Incoming Interface</div>
+                                            <div class="flex flex-wrap gap-1">
+                                                <template x-for="x in asList(selectedPolicy?.srcintf)">
+                                                    <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-sky-300 font-mono" x-text="formatInterface(x)"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] text-slate-500 mb-1">Outgoing Interface</div>
+                                            <div class="flex flex-wrap gap-1">
+                                                <template x-for="x in asList(selectedPolicy?.dstintf)">
+                                                    <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-300 font-mono" x-text="formatInterface(x)"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] text-slate-500 mb-1">
+                                                Source Address
+                                                <span x-show="selectedPolicy?.['srcaddr-negate'] === 'enable'" class="ml-1 text-[10px] text-amber-400 font-semibold">[NEGATED]</span>
+                                            </div>
+                                            <div class="flex flex-wrap gap-1">
+                                                <template x-for="x in asList(selectedPolicy?.srcaddr)">
+                                                    <span class="px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/25 text-indigo-300" x-text="x"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] text-slate-500 mb-1">
+                                                Destination Address
+                                                <span x-show="selectedPolicy?.['dstaddr-negate'] === 'enable'" class="ml-1 text-[10px] text-amber-400 font-semibold">[NEGATED]</span>
+                                            </div>
+                                            <div class="flex flex-wrap gap-1">
+                                                <template x-for="x in asList(selectedPolicy?.dstaddr)">
+                                                    <span class="px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/25 text-indigo-300" x-text="x"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] text-slate-500 mb-1">
+                                                Service
+                                                <span x-show="selectedPolicy?.['service-negate'] === 'enable'" class="ml-1 text-[10px] text-amber-400 font-semibold">[NEGATED]</span>
+                                            </div>
+                                            <div class="flex flex-wrap gap-1">
+                                                <template x-for="x in asList(selectedPolicy?.service)">
+                                                    <span class="px-2 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-300 font-mono" x-text="x"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] text-slate-500 mb-1">Schedule</div>
+                                            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-mono" x-text="selectedPolicy?.schedule || 'always'"></span>
+                                        </div>
+                                    </div>
+                                    <div x-show="asList(selectedPolicy?.groups).length || asList(selectedPolicy?.users).length" class="pt-1 border-t border-slate-800/70 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <div x-show="asList(selectedPolicy?.groups).length">
+                                            <div class="text-[11px] text-slate-500 mb-1">User Groups</div>
+                                            <div class="flex flex-wrap gap-1">
+                                                <template x-for="g in asList(selectedPolicy?.groups)">
+                                                    <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-300" x-text="g"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <div x-show="asList(selectedPolicy?.users).length">
+                                            <div class="text-[11px] text-slate-500 mb-1">Users</div>
+                                            <div class="flex flex-wrap gap-1">
+                                                <template x-for="u in asList(selectedPolicy?.users)">
+                                                    <span class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-amber-300" x-text="u"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 2. Firewall / NAT & Inspection -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-2.5">
+                                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                                            <i class="fa-solid fa-shuffle text-emerald-400"></i> Firewall / NAT Options
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-y-2">
+                                            <span class="text-slate-500">NAT</span>
+                                            <span :class="selectedPolicy?.nat === 'enable' ? 'text-emerald-400 font-semibold' : 'text-slate-400'" x-text="selectedPolicy?.nat === 'enable' ? 'Enabled' : 'Disabled'"></span>
+                                            <span class="text-slate-500">IP Pool</span>
+                                            <span class="font-mono text-slate-200" x-text="selectedPolicy?.ippool === 'enable' ? (asList(selectedPolicy?.poolname).join(', ') || 'Enabled') : 'Use Outgoing Interface Address'"></span>
+                                            <span class="text-slate-500">Preserve Source Port</span>
+                                            <span class="text-slate-200 uppercase" x-text="selectedPolicy?.['port-preserve'] || '-'"></span>
+                                            <span class="text-slate-500">Fixed Port</span>
+                                            <span class="text-slate-200 uppercase" x-text="selectedPolicy?.fixedport || 'disable'"></span>
+                                            <span class="text-slate-500">Inspection Mode</span>
+                                            <span class="font-mono text-sky-300 uppercase" x-text="selectedPolicy?.['inspection-mode'] || 'flow'"></span>
+                                            <span class="text-slate-500">Protocol Options</span>
+                                            <span class="font-mono text-slate-200" x-text="selectedPolicy?.['profile-protocol-options'] || 'default'"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. Security Profiles -->
+                                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-2.5">
+                                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                                            <i class="fa-solid fa-user-shield text-amber-400"></i> Security Profiles
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-y-2">
+                                            <span class="text-slate-500">UTM Status</span>
+                                            <span :class="selectedPolicy?.['utm-status'] === 'enable' ? 'text-emerald-400 font-semibold uppercase' : 'text-slate-400 uppercase'" x-text="selectedPolicy?.['utm-status'] || 'disable'"></span>
+                                            <span class="text-slate-500">SSL/SSH Inspection</span>
+                                            <span class="font-mono text-amber-300" x-text="selectedPolicy?.['ssl-ssh-profile'] || '-'"></span>
+                                            <span class="text-slate-500">Web Filter</span>
+                                            <span class="font-mono text-slate-200" x-text="selectedPolicy?.['webfilter-profile'] || '-'"></span>
+                                            <span class="text-slate-500">Application Control</span>
+                                            <span class="font-mono text-slate-200" x-text="selectedPolicy?.['application-list'] || '-'"></span>
+                                            <span class="text-slate-500">IPS Sensor</span>
+                                            <span class="font-mono text-slate-200" x-text="selectedPolicy?.['ips-sensor'] || '-'"></span>
+                                            <span class="text-slate-500">AntiVirus</span>
+                                            <span class="font-mono text-slate-200" x-text="selectedPolicy?.['av-profile'] || '-'"></span>
+                                            <span class="text-slate-500">DNS Filter</span>
+                                            <span class="font-mono text-slate-200" x-text="selectedPolicy?.['dnsfilter-profile'] || '-'"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 4. Logging & Comments -->
+                                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-2">
+                                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                                        <i class="fa-solid fa-file-lines text-indigo-400"></i> Logging &amp; Comments
+                                    </div>
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                        <div>
+                                            <div class="text-[11px] text-slate-500">Log Traffic</div>
+                                            <div class="font-mono text-slate-200 uppercase mt-0.5" x-text="selectedPolicy?.logtraffic || '-'"></div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] text-slate-500">Log Session Start</div>
+                                            <div class="font-mono text-slate-200 uppercase mt-0.5" x-text="selectedPolicy?.['logtraffic-start'] || 'disable'"></div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] text-slate-500">Capture Packet</div>
+                                            <div class="font-mono text-slate-200 uppercase mt-0.5" x-text="selectedPolicy?.['capture-packet'] || 'disable'"></div>
+                                        </div>
+                                        <div>
+                                            <div class="text-[11px] text-slate-500">Auto ASIC Offload</div>
+                                            <div class="font-mono text-slate-200 uppercase mt-0.5" x-text="selectedPolicy?.['auto-asic-offload'] || 'enable'"></div>
+                                        </div>
+                                    </div>
+                                    <div class="pt-2 border-t border-slate-800/70">
+                                        <div class="text-[11px] text-slate-500">Comments</div>
+                                        <div class="text-slate-300 mt-0.5" x-text="selectedPolicy?.comments || 'Sin comentarios'"></div>
+                                    </div>
+                                </div>
+
+                                <!-- 5. Collapsible Raw JSON -->
+                                <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                                    <button @click="showRawPolicy = !showRawPolicy" class="w-full px-4 py-2.5 bg-slate-950 flex items-center justify-between text-[11px] font-semibold uppercase text-slate-400 hover:text-white">
+                                        <span>Raw FortiOS JSON</span>
+                                        <i class="fa-solid fa-chevron-down transition-transform" :class="showRawPolicy ? 'rotate-180' : ''"></i>
+                                    </button>
+                                    <pre x-show="showRawPolicy" class="p-4 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-64" x-text="JSON.stringify(selectedPolicy, null, 2)"></pre>
+                                </div>
+                            </div>
+
+                            <!-- Modal Footer -->
+                            <div class="px-5 py-3 bg-slate-950/90 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                                <span>Modo Solo Lectura — FortiOS REST API v2</span>
+                                <button @click="closePolicyDetail()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-semibold transition">Cerrar</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- 3. Network -> Interfaces -->
@@ -1109,6 +1319,8 @@ function deviceDetail(deviceId) {
         error: '',
         groups: { network: true, policy: true, security: true },
         collapsedPolicyGroups: {},
+        selectedPolicy: null,
+        showRawPolicy: false,
         overview: {},
         policies: [],
         interfaces: [],
@@ -1134,6 +1346,15 @@ function deviceDetail(deviceId) {
         selectTab(tab) {
             this.activeTab = tab;
             this.search = '';
+            this.selectedPolicy = null;
+        },
+        openPolicyDetail(policy) {
+            this.selectedPolicy = policy;
+            this.showRawPolicy = false;
+        },
+        closePolicyDetail() {
+            this.selectedPolicy = null;
+            this.showRawPolicy = false;
         },
         sectionBreadcrumb() {
             const map = {
