@@ -881,6 +881,57 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-[11px] font-semibold uppercase text-slate-400">
+                            SD-WAN Rules (<span x-text="filtered(sdwan.config?.service || []).length"></span>)
+                        </div>
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-950/60 text-slate-400 uppercase text-[10px] border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2">ID</th>
+                                    <th class="px-4 py-2">Name</th>
+                                    <th class="px-4 py-2">Source</th>
+                                    <th class="px-4 py-2">Destination</th>
+                                    <th class="px-4 py-2">Mode</th>
+                                    <th class="px-4 py-2">SLA / Health Check</th>
+                                    <th class="px-4 py-2">Outgoing / Priority Members</th>
+                                    <th class="px-4 py-2">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70">
+                                <template x-if="!filtered(sdwan.config?.service || []).length">
+                                    <tr><td colspan="8" class="px-4 py-4 text-center text-slate-500">Sin reglas SD-WAN configuradas.</td></tr>
+                                </template>
+                                <template x-for="rule in filtered(sdwan.config?.service || [])" :key="rule.id">
+                                    <tr class="hover:bg-slate-800/40" :class="rule.status === 'disable' ? 'opacity-50' : ''">
+                                        <td class="px-4 py-2.5 font-mono text-slate-400" x-text="rule.id"></td>
+                                        <td class="px-4 py-2.5 font-semibold text-white" x-text="rule.name || ('Rule #' + rule.id)"></td>
+                                        <td class="px-4 py-2.5 font-mono text-sky-300" x-text="asList(rule.src).join(', ') || 'all'"></td>
+                                        <td class="px-4 py-2.5 font-mono text-indigo-300" x-text="asList(rule.dst).join(', ') || 'all'"></td>
+                                        <td class="px-4 py-2.5 font-mono text-amber-300 uppercase" x-text="rule.mode || '-'"></td>
+                                        <td class="px-4 py-2.5 text-slate-300" x-text="(rule.sla || []).map(s => s['health-check']).filter(Boolean).join(', ') || '-'"></td>
+                                        <td class="px-4 py-2.5">
+                                            <div class="flex flex-wrap gap-1">
+                                                <template x-for="pm in (rule['priority-members'] || [])" :key="pm['seq-num']">
+                                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-emerald-300 font-mono text-[11px]" x-text="sdwanMemberLabel(pm['seq-num'])"></span>
+                                                </template>
+                                                <template x-for="pz in (rule['priority-zone'] || [])" :key="pz.name">
+                                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-sky-300 font-mono text-[11px]" x-text="pz.name"></span>
+                                                </template>
+                                                <span x-show="!(rule['priority-members'] || []).length && !(rule['priority-zone'] || []).length" class="text-slate-500">-</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-2.5">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase"
+                                                  :class="rule.status === 'enable' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'"
+                                                  x-text="rule.status || 'enable'"></span>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <!-- 9. Network -> Policy Routes -->
@@ -1416,6 +1467,12 @@ function deviceDetail(deviceId) {
                 }
             }
             return rows;
+        },
+        sdwanMemberLabel(seqNum) {
+            const members = this.sdwan.config?.members || [];
+            const m = members.find(x => x['seq-num'] === seqNum);
+            if (!m || !m.interface) return '#' + seqNum;
+            return this.formatInterface(m.interface);
         },
         async fetchSection(section) {
             const r = await fetch(`/api/devices/${this.deviceId}/fortigate/${section}`);
